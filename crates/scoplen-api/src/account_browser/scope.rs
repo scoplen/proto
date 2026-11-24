@@ -7,7 +7,7 @@ use uuid::Uuid;
 use super::{AccountBrowserCodecError, AccountBrowserFetchCredentials};
 
 /// Exact initial browser ceiling in byte order; never current membership or Cedar authority.
-pub const INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE: &str = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
+pub const INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE: &str = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
 
 /// Registered coarse browser permissions, independent of Device/Operator registries.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,6 +30,8 @@ pub enum AccountBrowserAccessScope {
     AuthLinksSelf,
     /// Read or withdraw a named member's link with current Owner authority.
     AuthLinksWithdraw,
+    /// Establish a linked identity proof for the caller's enrolled Device.
+    AuthProofEstablish,
     /// Run a draft login test and read its status in the original browser family.
     AuthTestRun,
     /// Exact `inventory:read` browser permission.
@@ -54,7 +56,7 @@ pub enum AccountBrowserAccessScope {
 
 impl AccountBrowserAccessScope {
     /// Every scope in canonical byte order.
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::AccessRequestsDecide,
         Self::AccessRequestsRead,
         Self::AccessRequestsWrite,
@@ -64,6 +66,7 @@ impl AccountBrowserAccessScope {
         Self::AuthDraftsManage,
         Self::AuthLinksSelf,
         Self::AuthLinksWithdraw,
+        Self::AuthProofEstablish,
         Self::AuthTestRun,
         Self::InventoryRead,
         Self::InventoryWrite,
@@ -88,6 +91,7 @@ impl AccountBrowserAccessScope {
             Self::AuthDraftsManage => "auth-drafts:manage",
             Self::AuthLinksSelf => "auth-links:self",
             Self::AuthLinksWithdraw => "auth-links:withdraw",
+            Self::AuthProofEstablish => "auth-proof:establish",
             Self::AuthTestRun => "auth-test:run",
             Self::InventoryRead => "inventory:read",
             Self::InventoryWrite => "inventory:write",
@@ -161,6 +165,14 @@ pub enum AccountBrowserAccessOperation {
     AuthLinkNamedRead,
     /// Withdraw the link of a named member in the selected Organization.
     AuthLinkNamedWithdraw,
+    /// List current Devices eligible for linked sign-in.
+    AuthProofDevices,
+    /// Start provider sign-in for the selected Device.
+    AuthProofStart,
+    /// Read the original family's proof attempt.
+    AuthProofRead,
+    /// Abandon the original family's pending proof attempt.
+    AuthProofAbandon,
     /// Create the Organization issuer draft when the slot is empty.
     AuthDraftCreate,
     /// Read the current Organization issuer draft.
@@ -296,7 +308,7 @@ pub enum AccountBrowserAccessRequirement {
 
 impl AccountBrowserAccessOperation {
     /// Every operation in this finite browser registry.
-    pub const ALL: [Self; 84] = [
+    pub const ALL: [Self; 88] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -320,6 +332,10 @@ impl AccountBrowserAccessOperation {
         Self::AuthLinkSelfUnlink,
         Self::AuthLinkNamedRead,
         Self::AuthLinkNamedWithdraw,
+        Self::AuthProofDevices,
+        Self::AuthProofStart,
+        Self::AuthProofRead,
+        Self::AuthProofAbandon,
         Self::AuthDraftCreate,
         Self::AuthDraftRead,
         Self::AuthDraftCancel,
@@ -412,6 +428,10 @@ impl AccountBrowserAccessOperation {
             Self::AuthLinkNamedRead | Self::AuthLinkNamedWithdraw => {
                 AnyScope(&[Scope::AuthLinksWithdraw])
             }
+            Self::AuthProofDevices
+            | Self::AuthProofStart
+            | Self::AuthProofRead
+            | Self::AuthProofAbandon => AnyScope(&[Scope::AuthProofEstablish]),
             Self::AuthDraftCreate | Self::AuthDraftRead | Self::AuthDraftCancel => {
                 AnyScope(&[Scope::AuthDraftsManage])
             }
@@ -487,6 +507,8 @@ impl AccountBrowserAccessOperation {
             | Self::AuthLinkSelfRead
             | Self::AuthLinkAttemptRead
             | Self::AuthLinkNamedRead
+            | Self::AuthProofDevices
+            | Self::AuthProofRead
             | Self::AuditEventList
             | Self::AuditRangeVerify
             | Self::AccountProfileRead
@@ -523,6 +545,7 @@ impl AccountBrowserAccessOperation {
             | Self::AuthConnectionSuspend
             | Self::AuthLinkStart
             | Self::AuthLinkConfirm
+            | Self::AuthProofStart
             | Self::OrganizationCreate
             | Self::TeamInvitationCreate
             | Self::TeamInvitationAccept
@@ -552,6 +575,7 @@ impl AccountBrowserAccessOperation {
             | Self::AuthLinkAbandon
             | Self::AuthLinkSelfUnlink
             | Self::AuthLinkNamedWithdraw
+            | Self::AuthProofAbandon
             | Self::OrganizationGrantDelete => "DELETE",
             Self::InventoryHostReplace
             | Self::InventoryHostGroupReplace
@@ -565,6 +589,7 @@ impl AccountBrowserAccessOperation {
     }
     /// Canonical router template, never an untrusted URL.
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "Keep exact templates in one auditable registry")]
     pub const fn route_template(self) -> &'static str {
         match self {
             Self::AccessRequestCheck => "/api/v1/orgs/{org}/access-requests/check",
@@ -592,6 +617,11 @@ impl AccountBrowserAccessOperation {
             Self::AuthLinkConfirm => "/api/v1/orgs/{org}/auth-link/attempts/{attempt}/confirm",
             Self::AuthLinkNamedRead | Self::AuthLinkNamedWithdraw => {
                 "/api/v1/orgs/{org}/members/{membership}/auth-link"
+            }
+            Self::AuthProofDevices => "/api/v1/orgs/{org}/auth-proof/devices",
+            Self::AuthProofStart => "/api/v1/orgs/{org}/auth-proof/attempts",
+            Self::AuthProofRead | Self::AuthProofAbandon => {
+                "/api/v1/orgs/{org}/auth-proof/attempts/{attempt}"
             }
             Self::AuthDraftCreate | Self::AuthDraftRead | Self::AuthDraftCancel => {
                 "/api/v1/orgs/{org}/auth-connection-draft"
@@ -675,9 +705,10 @@ impl AccountBrowserAccessOperation {
     #[must_use]
     pub const fn fetch_credentials(self) -> AccountBrowserFetchCredentials {
         match self {
-            Self::AuthDraftTestStart | Self::AuthActivationStart | Self::AuthLinkStart => {
-                AccountBrowserFetchCredentials::SameOrigin
-            }
+            Self::AuthDraftTestStart
+            | Self::AuthActivationStart
+            | Self::AuthLinkStart
+            | Self::AuthProofStart => AccountBrowserFetchCredentials::SameOrigin,
             _ => AccountBrowserFetchCredentials::Omit,
         }
     }

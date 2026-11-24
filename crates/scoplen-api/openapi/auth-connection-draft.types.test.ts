@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { OrganizationDeviceProofAttempt, OrganizationDeviceProofStarted, OrganizationDeviceProofStartRequest } from "./index";
 import type { AuthConnectionDraftCreate, AuthConnectionDraftResource, DraftLoginAttempt, DraftLoginCredentials, DraftLoginStarted, components } from "./index";
 import type { AuthConnectionActivation, AuthConnectionActivationStarted, AuthConnectionCandidate, AuthConnectionCondition, AuthConnectionResource } from "./index";
 import type { OrganizationLinkAttempt, OrganizationLinkAttemptStarted, OrganizationMemberLink, OrganizationMemberLinkStatus, OrganizationSelfLinkStatus } from "./index";
@@ -28,6 +29,18 @@ const leakedSubject: OrganizationMemberLink = { ...link, sub: "fixture" };
 // @ts-expect-error Status lookups must not disclose the original navigation.
 const leakedNavigation: OrganizationLinkAttempt = linkStart;
 void [memberStatus, namedStatus, leakedConnection, leakedSubject, leakedNavigation];
+const proofFields = { ...binding, id: generation, device_id: generation, link_id: generation,
+  connection_revision: generation, expires_at: item.created_at };
+const selected: OrganizationDeviceProofStartRequest = { device_id: generation };
+const pending: OrganizationDeviceProofStarted = { ...proofFields, status: "pending", authorization_url: "https://issuer.example/authorize" };
+const proof: OrganizationDeviceProofAttempt = { ...proofFields, status: "verified", proof_expires_at: item.created_at };
+// @ts-expect-error A verified outcome has an explicit proof expiry.
+const missingExpiry: OrganizationDeviceProofAttempt = { ...proofFields, status: "verified" };
+// @ts-expect-error Status never contains start navigation.
+const proofNavigation: OrganizationDeviceProofAttempt = pending;
+// @ts-expect-error The start body accepts only the selected Device.
+const foreignProofSubject: OrganizationDeviceProofStartRequest = { device_id: generation, subject: "usr_fixture" };
+void [selected, proof, missingExpiry, proofNavigation, foreignProofSubject];
 // @ts-expect-error A draft accepts only the issuer.
 const credential: AuthConnectionDraftCreate = { data: { issuer: input.data.issuer, client_secret: "" } };
 // @ts-expect-error The server assigns every generation.

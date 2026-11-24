@@ -5,9 +5,36 @@ import test from "node:test";
 import { generateAuthDraftTypes } from "./generate-auth-connection-draft.mjs";
 import { generateAuthConnectionTypes } from "./generate-auth-connection.mjs";
 import { generateMemberLinkTypes } from "./generate-member-link.mjs";
+import { generateDeviceProofTypes } from "./generate-auth-device-proof.mjs";
 
 const doc = JSON.parse(await readFile(new URL("v1.yaml", import.meta.url), "utf8"));
 const browserVectors = JSON.parse(await readFile(new URL("../../../vectors/account-browser.json", import.meta.url), "utf8")).vectors;
+test("D-174 scopes Device sign-in and grants cookie delivery only to start", () => {
+  const root = "/orgs/{org}/auth-proof";
+  const attempts = root + "/attempts";
+  const expected = [[root + "/devices", "get"], [attempts, "post"],
+    [attempts + "/{attempt}", "get"], [attempts + "/{attempt}", "delete"]];
+  assert.match(generateDeviceProofTypes(doc), /type OrganizationDeviceProofAttempt/);
+  for (const [path, method] of expected) {
+    const op = doc.paths[path][method];
+    const start = path === attempts;
+    assert.deepEqual(op.security, [{ accountBrowserAccess: [], dpopProof: [] }]);
+    assert.equal(op["x-scoplen-required-browser-scope"], "auth-proof:establish");
+    assert.equal(op["x-scoplen-fetch-credentials"], start ? "same-origin" : "omit");
+    assert.equal(op["x-scoplen-request-max-bytes"], start ? 512 : 0);
+    assert.equal(op.parameters.some(p => p.name === "Idempotency-Key"), false);
+  }
+  const vectors = browserVectors.filter(vector => vector.kind === "account.browser.operation")
+    .map(vector => ({ ...JSON.parse(vector.input), ...JSON.parse(vector.expected) }))
+    .filter(vector => vector.path.includes("/auth-proof/"));
+  assert.deepEqual(vectors, expected.map(([path, method]) => ({ method: method.toUpperCase(),
+    path: "/api/v1" + path, scopes: ["auth-proof:establish"], writerReceipt: false,
+    fetchCredentials: path === attempts ? "same-origin" : "omit" })));
+  const changed = structuredClone(doc);
+  delete changed.components.schemas.OrganizationDeviceProofAttempt.oneOf[1].properties.proof_expires_at;
+  assert.throws(() => generateDeviceProofTypes(changed), /D-174 schema drift/);
+});
+
 test("D-170 declares eight browser-only link operations with distinct self and withdrawal scopes", () => {
   const root = "/orgs/{org}/auth-link";
   const named = "/orgs/{org}/members/{membership}/auth-link";

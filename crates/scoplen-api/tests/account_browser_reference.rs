@@ -122,7 +122,7 @@ fn snippet_operations_keep_the_real_family_through_refresh_and_check_current_acc
 fn older_family_refresh_retains_its_scope_ceiling_and_fresh_login_acquires_draft_operations() {
     let mut previous = peer();
     let old = INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE
-        .replace(" auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-test:run", "");
+        .replace(" auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run", "");
     previous.retain_scope_ceiling(&old).unwrap();
     assert!(previous.retain_scope_ceiling(INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE).is_err());
     previous
@@ -222,6 +222,37 @@ fn member_link_scopes_are_distinct_and_refresh_preserves_older_family_ceilings()
             }
             current.authorize(&access(1), JKT, Some(ORIGIN), operation, proof, 1101).unwrap();
         }
+    }
+}
+
+#[test]
+fn an_old_link_scope_cannot_establish_device_proofs_after_refresh() {
+    use AccountBrowserAccessOperation as Operation;
+    let mut previous = peer();
+    let old = INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE.replace(" auth-proof:establish", "");
+    previous.retain_scope_ceiling(&old).unwrap();
+    previous
+        .rotate(b"{}", &refresh(2), &access(3), &refresh(4), JKT, ORIGIN, "rotated", 1100)
+        .unwrap();
+    previous
+        .authorize(&access(3), JKT, Some(ORIGIN), Operation::AuthLinkSelfRead, "link-read", 1101)
+        .unwrap();
+    let mut current = peer();
+    for (index, operation) in [
+        Operation::AuthProofDevices,
+        Operation::AuthProofStart,
+        Operation::AuthProofRead,
+        Operation::AuthProofAbandon,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let proof = format!("proof-{index}");
+        assert_eq!(
+            previous.authorize(&access(3), JKT, Some(ORIGIN), operation, &proof, 1101),
+            Err(ReferenceAccountBrowserError::Denied)
+        );
+        current.authorize(&access(1), JKT, Some(ORIGIN), operation, &proof, 1101).unwrap();
     }
 }
 

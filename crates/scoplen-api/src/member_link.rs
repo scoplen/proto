@@ -179,7 +179,7 @@ pub struct LinkResponseHeaders<'a> {
 }
 
 impl LinkResponseHeaders<'_> {
-    fn check(self, etag: Option<&str>) -> Result<(), Error> {
+    pub(super) fn check(self, etag: Option<&str>) -> Result<(), Error> {
         validate_cache_headers(self.cache_control, self.pragma)?;
         if self.etag == etag { Ok(()) } else { Err(Error::HttpMetadata) }
     }
@@ -206,14 +206,14 @@ pub struct LinkMembership {
 }
 
 impl LinkMembership {
-    fn take(fields: &mut Map<String, Value>) -> Result<Self, Error> {
+    pub(super) fn take(fields: &mut Map<String, Value>) -> Result<Self, Error> {
         Ok(Self {
             organization_id: take_uuid(fields, "organization_id")?,
             membership_id: take_uuid(fields, "membership_id")?,
         })
     }
 
-    fn validate(self) -> Result<(), Error> {
+    pub(super) fn validate(self) -> Result<(), Error> {
         valid_uuid(self.organization_id, "organization_id")?;
         valid_uuid(self.membership_id, "membership_id")
     }
@@ -468,7 +468,7 @@ pub struct LinkAttempt {
 }
 
 impl LinkAttempt {
-    fn take(fields: &mut Map<String, Value>) -> Result<Self, Error> {
+    pub(super) fn take(fields: &mut Map<String, Value>) -> Result<Self, Error> {
         let attempt = Self {
             id: take_uuid(fields, "id")?,
             membership: LinkMembership::take(fields)?,
@@ -485,7 +485,7 @@ impl LinkAttempt {
         Ok(attempt)
     }
 
-    fn validate(&self) -> Result<(), Error> {
+    pub(super) fn validate(&self) -> Result<(), Error> {
         valid_uuid(self.id, "id")?;
         self.membership.validate()?;
         valid_uuid(self.connection_revision, "connection_revision")?;
@@ -589,7 +589,7 @@ impl LinkAttemptStarted {
     }
 }
 
-fn check_time(value: &str, field: &'static str) -> Result<(), Error> {
+pub(super) fn check_time(value: &str, field: &'static str) -> Result<(), Error> {
     if valid_utc_timestamp(value) { Ok(()) } else { Err(Error::InvalidField(field)) }
 }
 
@@ -608,7 +608,10 @@ fn take_optional_object(
     }
 }
 
-fn check_public(fields: &Map<String, Value>, allow_navigation: bool) -> Result<(), Error> {
+pub(super) fn check_public(
+    fields: &Map<String, Value>,
+    allow_navigation: bool,
+) -> Result<(), Error> {
     for field in [
         "sub",
         "subject",

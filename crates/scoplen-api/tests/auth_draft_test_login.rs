@@ -164,6 +164,7 @@ fn only_oidc_starts_accept_browser_business_cookie_delivery() {
         [
             AccountBrowserAccessOperation::AuthActivationStart,
             AccountBrowserAccessOperation::AuthLinkStart,
+            AccountBrowserAccessOperation::AuthProofStart,
             AuthDraftTestStart,
         ]
     );

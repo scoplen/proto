@@ -38,6 +38,13 @@ The reference peer exercises explicit confirmation, revision and link generation
 fences, scoped withdrawal and original-family receipt recovery after an unknown
 commit. The provider exchange and production storage remain consumer responsibilities.
 
+D-174 defines the independent `auth-proof:establish` browser scope, Device chooser,
+and linked provider sign-in for one enrolled Device. The `auth_device_proof` codecs
+bind attempt status to the reviewed team, link, connection revision and Device.
+The reference peer checks single claim, original-family eligibility, binding changes,
+and the deadline from the verified authentication time. Deployment adoption, provider exchange,
+and certificate issuance have their own acceptance.
+
 D-166 adds one untested issuer draft per Organization. The shared `auth_connection_draft`
 module validates the exact HTTPS issuer, request conditions, response metadata and Organization
 binding. Its reference peer exercises current Device and Account-browser authority,

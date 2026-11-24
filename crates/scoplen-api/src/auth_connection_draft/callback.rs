@@ -89,6 +89,21 @@ pub fn member_link_cookie_name_from_query(query: &str) -> Result<String, Invalid
     callback_state(query).map(|state| member_link_cookie_name(&state))
 }
 
+/// Name the distinct D-174 proof cookie for a fresh state value.
+#[must_use]
+pub fn device_proof_cookie_name(state: &SecretBytes<32>) -> String {
+    let digest = Sha256::digest(state.as_bytes());
+    format!("__Host-spl-auth-proof-{digest:x}")
+}
+
+/// Select the Device proof cookie from exactly one canonical state parameter.
+///
+/// # Errors
+/// Rejects oversized queries or a missing, ambiguous, or invalid state.
+pub fn device_proof_cookie_name_from_query(query: &str) -> Result<String, InvalidCallback> {
+    callback_state(query).map(|state| device_proof_cookie_name(&state))
+}
+
 fn callback_state(query: &str) -> Result<SecretBytes<32>, InvalidCallback> {
     if query.len() > MAX_QUERY_BYTES {
         return Err(InvalidCallback);

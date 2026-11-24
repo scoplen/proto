@@ -30,7 +30,7 @@ add("logout-extension", "logout.response.reject", { revoked: true, extra: null }
 add("options-extension", "options.response", { ...options, extra: 1 }, options);
 add("options-request-field", "options.request.reject", { username: "alice", family_id: "chosen" });
 add("login-request-field", "login.request.reject", { ...login, device_id: "chosen" });
-add("scope", "scope", "initial", "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
+add("scope", "scope", "initial", "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
 const operation = (method, path, scopes, writerReceipt = false, fetchCredentials) => add(`operation-${vectors.length}`, "operation", { method, path }, { scopes, writerReceipt, fetchCredentials });
 operation("GET", "/api/v1/accounts/me", ["account:read"]);
 for (const [method, suffix, scopes] of [["POST", "", ["orgs:create"]], ["GET", "", ["orgs:read"]], ["GET", "/{org}", ["orgs:read"]], ["PATCH", "/{org}", ["orgs:write"]]]) operation(method, `/api/v1/orgs${suffix}`, scopes);
@@ -94,6 +94,16 @@ for (const [method, path] of [
   ["GET", selfLink + "/attempts/{id}"], ["DELETE", selfLink + "/attempts/{attempt}/confirm"],
   ["POST", namedLink], ["GET", namedLink + "/attempts"], ["GET", namedLink + "/"],
 ]) add(`operation-link-denied-${vectors.length}`, "operation.reject", { method, path });
+
+const proof = "/api/v1/orgs/{org}/auth-proof";
+for (const [method, suffix, credentials] of [
+  ["GET", "/devices", "omit"], ["POST", "/attempts", "same-origin"],
+  ["GET", "/attempts/{attempt}", "omit"], ["DELETE", "/attempts/{attempt}", "omit"],
+]) operation(method, proof + suffix, ["auth-proof:establish"], false, credentials);
+for (const [method, suffix] of [["GET", "/attempts"], ["POST", "/devices"],
+  ["GET", "/attempts/{id}"], ["POST", "/attempts/{attempt}/confirm"]]) {
+  add(`operation-proof-denied-${vectors.length}`, "operation.reject", { method, path: proof + suffix });
+}
 
 const output = `${JSON.stringify({ format: "scoplen-test-vectors", version: 1, vectors }, null, 2)}\n`;
 const outputs = [["vectors/account-browser.json", output]];

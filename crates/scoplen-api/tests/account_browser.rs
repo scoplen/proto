@@ -148,8 +148,8 @@ fn snippet_browser_operations_reuse_inventory_scopes_and_preserve_device_routes(
     use AccountBrowserAccessScope as Scope;
     use DeviceAccessOperation as Device;
 
-    assert_eq!(Browser::ALL.len(), 84);
-    assert_eq!(Scope::ALL.len(), 19);
+    assert_eq!(Browser::ALL.len(), 88);
+    assert_eq!(Scope::ALL.len(), 20);
     let collection = "/api/v1/orgs/{org}/snippets";
     let item = "/api/v1/orgs/{org}/snippets/{id}";
     for (browser, device, method, path, scope, receipt) in [
