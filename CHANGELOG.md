@@ -4,6 +4,11 @@ All notable changes to the `proto` repository will be recorded here.
 
 ## Unreleased
 
+- Add the exact D-172 teammate public key lookup to the native Device operation registry
+  under `sync:read`. Reuse the canonical public key publication response. The route has
+  no Account-browser mapping. Server authorization and desktop review are separate
+  consumer changes.
+
 - Register `auth_connection_draft` as a pre-Stable Audit resource kind. Older strict
   readers can reject a page containing it. Upgrade readers before enabling the server
   projection. The resource ID identifies the recorded generation across cancellation and

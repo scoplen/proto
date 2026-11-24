@@ -1561,6 +1561,18 @@
       "kind": "auth.scope.operation",
       "input": "{\"method\":\"GET\",\"route_template\":\"/sync/v1/vaults/{vault}/recipients/{membership}\"}",
       "expected": "sync:write"
+    },
+    {
+      "id": "auth-scope-d172-teammate-key-publication-v1",
+      "kind": "auth.scope.operation",
+      "input": "{\"method\":\"GET\",\"route_template\":\"/sync/v1/orgs/{org}/members/{membership}/key-publication\"}",
+      "expected": "sync:read"
+    },
+    {
+      "id": "auth-scope-d172-teammate-key-publication-post-unmapped-v1",
+      "kind": "auth.scope.operation",
+      "input": "{\"method\":\"POST\",\"route_template\":\"/sync/v1/orgs/{org}/members/{membership}/key-publication\"}",
+      "expected": "unmapped"
     }
   ]
 }

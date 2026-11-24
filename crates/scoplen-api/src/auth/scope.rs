@@ -315,6 +315,8 @@ pub enum DeviceAccessOperation {
     VaultSnapshotRead,
     /// Read a complete revision-bound Organization view.
     OrganizationViewRead,
+    /// Read one current native teammate's public keys for independent comparison.
+    TeamKeyPublicationRead,
     /// Read an object's retained versions.
     ObjectVersionsRead,
     /// Authenticate notifications and recheck authorized subscriptions and delivery.
@@ -341,7 +343,7 @@ pub enum DeviceAccessOperation {
 
 impl DeviceAccessOperation {
     /// Every operation in the D-107 registry.
-    pub const ALL: [Self; 101] = [
+    pub const ALL: [Self; 102] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -432,6 +434,7 @@ impl DeviceAccessOperation {
         Self::VaultChangesRead,
         Self::VaultSnapshotRead,
         Self::OrganizationViewRead,
+        Self::TeamKeyPublicationRead,
         Self::ObjectVersionsRead,
         Self::Notifications,
         Self::VaultCreate,
@@ -549,6 +552,7 @@ impl DeviceAccessOperation {
             | Self::VaultChangesRead
             | Self::VaultSnapshotRead
             | Self::OrganizationViewRead
+            | Self::TeamKeyPublicationRead
             | Self::ObjectVersionsRead
             | Self::Notifications => &[DeviceAccessScope::SyncRead],
             Self::VaultCreate
@@ -599,6 +603,7 @@ impl DeviceAccessOperation {
             | Self::VaultChangesRead
             | Self::VaultSnapshotRead
             | Self::OrganizationViewRead
+            | Self::TeamKeyPublicationRead
             | Self::ObjectVersionsRead
             | Self::InventoryHostList
             | Self::InventoryHostRead
@@ -785,6 +790,9 @@ impl DeviceAccessOperation {
             Self::VaultChangesRead => "/sync/v1/vaults/{vault}/changes",
             Self::VaultSnapshotRead => "/sync/v1/vaults/{vault}/snapshot",
             Self::OrganizationViewRead => "/sync/v1/vaults/{vault}/view",
+            Self::TeamKeyPublicationRead => {
+                "/sync/v1/orgs/{org}/members/{membership}/key-publication"
+            }
             Self::ObjectVersionsRead => "/sync/v1/vaults/{vault}/objects/{object}/versions",
             Self::Notifications => "/sync/v1/notify",
             Self::VaultCreate => "/sync/v1/vaults",

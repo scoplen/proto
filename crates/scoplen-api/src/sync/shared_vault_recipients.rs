@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Authorized Shared-vault recipient lookup and roster response codecs.
+//! Public Account key publications and authorized Shared-vault roster response codecs.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,12 +14,12 @@ use super::{
 
 /// Maximum current recipients in one Shared-vault roster.
 pub const MAX_SYNC_VAULT_RECIPIENTS: usize = MAX_SYNC_VAULT_EPOCH_WRAPS;
-/// Maximum deterministic CBOR response for an administrator roster or lookup.
+/// Maximum deterministic CBOR response for a roster or lookup.
 pub const MAX_SYNC_VAULT_RECIPIENTS_BODY_BYTES: usize = MAX_SYNC_KEY_BODY_BYTES;
 
 /// Current public key publication for one Organization Membership.
 ///
-/// The caller applies its authenticated recipient-pin and changed-root policy before wrapping.
+/// Apply the independent safety comparison and changed-root policy before trusting these keys.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SyncVaultRecipient {
     /// Current native Organization Membership.

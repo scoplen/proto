@@ -67,6 +67,21 @@ fn recipient_routes_require_sync_write_for_the_exact_read_templates() {
 }
 
 #[test]
+fn teammate_key_read_requires_sync_read_without_vault_administration() {
+    let path = "/sync/v1/orgs/{org}/members/{membership}/key-publication";
+    let operation = DeviceAccessOperation::from_route("GET", path).unwrap();
+    assert_eq!(operation, DeviceAccessOperation::TeamKeyPublicationRead);
+    assert_eq!(operation.accepted_scopes(), &[DeviceAccessScope::SyncRead]);
+    assert!(!operation.has_accepted_scope("sync:write teams:manage keys:read"));
+    assert!(DeviceAccessOperation::from_route("POST", path).is_none());
+    assert!(DeviceAccessOperation::from_route("GET", &format!("{path}/")).is_none());
+    let bytes = first().to_cbor().unwrap();
+    let peer = SyncVaultRecipient::from_cbor(&bytes).unwrap();
+    assert!(peer.validate_for_membership(id(3)).is_ok());
+    assert!(peer.validate_for_membership(id(4)).is_err());
+}
+
+#[test]
 fn lookup_binds_membership_and_enforces_key_bytes_and_revision() {
     let source = first();
     let bytes = source.to_cbor().unwrap();

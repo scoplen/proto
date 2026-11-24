@@ -283,11 +283,12 @@ fn profiles_are_separate_and_secrets_are_redacted() {
     ] {
         assert!(AccountBrowserAccessScope::from_token(forbidden).is_none());
     }
-    assert_eq!(DeviceAccessOperation::ALL.len(), 101);
+    assert_eq!(DeviceAccessOperation::ALL.len(), 102);
     for operation in [
         DeviceAccessOperation::UserCaKrlRead,
         DeviceAccessOperation::VaultRecipientRosterRead,
         DeviceAccessOperation::VaultRecipientRead,
+        DeviceAccessOperation::TeamKeyPublicationRead,
     ] {
         assert!(
             AccountBrowserAccessOperation::from_route(
