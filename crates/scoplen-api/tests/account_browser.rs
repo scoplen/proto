@@ -283,7 +283,7 @@ fn profiles_are_separate_and_secrets_are_redacted() {
     ] {
         assert!(AccountBrowserAccessScope::from_token(forbidden).is_none());
     }
-    assert_eq!(DeviceAccessOperation::ALL.len(), 102);
+    assert_eq!(DeviceAccessOperation::ALL.len(), 103);
     for operation in [
         DeviceAccessOperation::UserCaKrlRead,
         DeviceAccessOperation::VaultRecipientRosterRead,

@@ -129,6 +129,12 @@
       "expected": "sync:read"
     },
     {
+      "id": "auth-scope-shared-object-author-read-v1",
+      "kind": "auth.scope.operation",
+      "input": "{\"method\":\"GET\",\"route_template\":\"/sync/v1/vaults/{vault}/objects/{object}/versions/{sequence}/author\"}",
+      "expected": "sync:read"
+    },
+    {
       "id": "auth-scope-operation-9-v1",
       "kind": "auth.scope.operation",
       "input": "{\"method\":\"GET\",\"route_template\":\"/sync/v1/notify\"}",

@@ -21,6 +21,15 @@ historical evidence for every served epoch in the Organization-owned key respons
 generated known-answer vectors. Production use requires consumer adoption, durable receipt pins,
 authorization and rotation.
 
+D-173 adds the historical writer proof for one retained Organization-owned Shared object
+version. `SyncSharedObjectAuthor` transports the original Device certificate and
+`SharedObjectAuthorityReceipt` binds the exact envelope and version to the write's
+Organization, Membership and vault admission. Readers supply independently trusted Account and
+deployment keys. The proof read uses the existing `sync:read` Device scope. Run
+`node scripts/generate-shared-object-author-vectors.mjs --check` to verify the independently
+produced receipt and CBOR parser seed. Storage, current read admission and desktop verification
+require consumer adoption.
+
 D-170 adds the eight browser-only member-link operations and separate self and Owner
 withdrawal scopes. The `member_link` module validates empty requests, reviewed tags,
 original-writer confirmation keys and response binding to the Organization, Membership

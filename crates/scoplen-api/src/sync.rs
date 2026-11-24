@@ -16,12 +16,14 @@ use uuid::Uuid;
 use crate::ProblemDetails;
 
 mod organization_view;
+mod shared_object_author;
 mod shared_vault_key_delivery;
 mod shared_vault_recipients;
 pub use organization_view::{
     SyncOrganizationAckRequest, SyncOrganizationAckResponse, SyncOrganizationViewQuery,
     SyncOrganizationViewResponse,
 };
+pub use shared_object_author::{MAX_SYNC_SHARED_OBJECT_AUTHOR_BYTES, SyncSharedObjectAuthor};
 pub use shared_vault_key_delivery::{
     SyncSharedVaultKey, SyncSharedVaultKeyDelivery, SyncSharedVaultKeyPublication,
 };

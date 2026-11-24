@@ -319,6 +319,8 @@ pub enum DeviceAccessOperation {
     TeamKeyPublicationRead,
     /// Read an object's retained versions.
     ObjectVersionsRead,
+    /// Read proof for the original writer of a retained Shared object version.
+    SharedObjectAuthorRead,
     /// Authenticate notifications and recheck authorized subscriptions and delivery.
     Notifications,
     /// Create a shared vault.
@@ -343,7 +345,7 @@ pub enum DeviceAccessOperation {
 
 impl DeviceAccessOperation {
     /// Every operation in the D-107 registry.
-    pub const ALL: [Self; 102] = [
+    pub const ALL: [Self; 103] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -436,6 +438,7 @@ impl DeviceAccessOperation {
         Self::OrganizationViewRead,
         Self::TeamKeyPublicationRead,
         Self::ObjectVersionsRead,
+        Self::SharedObjectAuthorRead,
         Self::Notifications,
         Self::VaultCreate,
         Self::VaultRecipientRosterRead,
@@ -554,6 +557,7 @@ impl DeviceAccessOperation {
             | Self::OrganizationViewRead
             | Self::TeamKeyPublicationRead
             | Self::ObjectVersionsRead
+            | Self::SharedObjectAuthorRead
             | Self::Notifications => &[DeviceAccessScope::SyncRead],
             Self::VaultCreate
             | Self::VaultRecipientRosterRead
@@ -605,6 +609,7 @@ impl DeviceAccessOperation {
             | Self::OrganizationViewRead
             | Self::TeamKeyPublicationRead
             | Self::ObjectVersionsRead
+            | Self::SharedObjectAuthorRead
             | Self::InventoryHostList
             | Self::InventoryHostRead
             | Self::InventoryAccessProfileList
@@ -794,6 +799,9 @@ impl DeviceAccessOperation {
                 "/sync/v1/orgs/{org}/members/{membership}/key-publication"
             }
             Self::ObjectVersionsRead => "/sync/v1/vaults/{vault}/objects/{object}/versions",
+            Self::SharedObjectAuthorRead => {
+                "/sync/v1/vaults/{vault}/objects/{object}/versions/{sequence}/author"
+            }
             Self::Notifications => "/sync/v1/notify",
             Self::VaultCreate => "/sync/v1/vaults",
             Self::VaultRecipientRosterRead => "/sync/v1/vaults/{vault}/recipients",
