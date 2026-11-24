@@ -175,6 +175,16 @@ fn independent_shared_object_author_vector_binds_the_exact_retained_envelope() {
         .unwrap(),
         proof.authority_receipt
     );
+    proof
+        .authority_receipt
+        .verify(
+            context,
+            &writer.public_key(),
+            &proof.device_certificate,
+            &envelope_bytes,
+            &audit.public_key(),
+        )
+        .unwrap();
     let opened = proof
         .authority_receipt
         .open(
@@ -209,6 +219,18 @@ fn shared_object_receipt_rejects_substituted_version_writers_and_envelopes() {
         SharedObjectAuthorityContext { writer_admission: id(25), ..context },
         SharedObjectAuthorityContext { writer_device: id(25), ..context },
     ] {
+        assert!(
+            proof
+                .authority_receipt
+                .verify(
+                    changed,
+                    &writer_key,
+                    &proof.device_certificate,
+                    &source.envelope,
+                    &audit_key
+                )
+                .is_err()
+        );
         assert!(
             proof
                 .authority_receipt

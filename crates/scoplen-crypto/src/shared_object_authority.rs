@@ -112,6 +112,22 @@ impl SharedObjectAuthorityReceipt {
         Ok(Self(audit_key.sign(&message)))
     }
 
+    /// Verify the historical receipt and Device signature without opening the ciphertext.
+    ///
+    /// # Errors
+    /// Rejects invalid bindings, certificates or signatures.
+    pub fn verify(
+        &self,
+        expected: SharedObjectAuthorityContext,
+        trusted_writer: &[u8; 32],
+        certificate: &DeviceCertificate,
+        envelope: &[u8],
+        trusted_audit: &[u8; 32],
+    ) -> Result<(), PrimitiveError> {
+        self.verified_envelope(expected, trusted_writer, certificate, envelope, trusted_audit)?
+            .verify_signature(expected.vault, expected.object, &certificate.signing_public_key)
+    }
+
     /// Verify historical authority and decrypt the exact version for an eligible reader.
     ///
     /// The caller provides the independently trusted deployment and writer roots and the epoch
@@ -128,10 +144,8 @@ impl SharedObjectAuthorityReceipt {
         trusted_audit: &[u8; 32],
         epoch_key: &VaultKey,
     ) -> Result<Object, PrimitiveError> {
-        let (message, decoded) = expected.signed_message(trusted_writer, certificate, envelope)?;
-        verification_key(trusted_audit)?
-            .verify_strict(&message, &Signature::from_bytes(&self.0))
-            .map_err(|_| PrimitiveError::InvalidSignature)?;
+        let decoded =
+            self.verified_envelope(expected, trusted_writer, certificate, envelope, trusted_audit)?;
         let object = decoded.decrypt(
             expected.vault,
             expected.object,
@@ -142,6 +156,21 @@ impl SharedObjectAuthorityReceipt {
             return Err(PrimitiveError::InvalidEncoding);
         }
         Ok(object)
+    }
+
+    fn verified_envelope(
+        &self,
+        expected: SharedObjectAuthorityContext,
+        trusted_writer: &[u8; 32],
+        certificate: &DeviceCertificate,
+        envelope: &[u8],
+        trusted_audit: &[u8; 32],
+    ) -> Result<ObjectEnvelope, PrimitiveError> {
+        let (message, decoded) = expected.signed_message(trusted_writer, certificate, envelope)?;
+        verification_key(trusted_audit)?
+            .verify_strict(&message, &Signature::from_bytes(&self.0))
+            .map_err(|_| PrimitiveError::InvalidSignature)?;
+        Ok(decoded)
     }
 
     /// Encode the version and fixed-size signature.
