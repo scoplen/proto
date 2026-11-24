@@ -21,6 +21,7 @@ pub mod auth;
 pub mod auth_connection;
 pub mod auth_connection_draft;
 pub mod auth_device_proof;
+pub mod auth_governance;
 pub mod certificate;
 pub mod certificate_reference;
 pub mod control_plane;

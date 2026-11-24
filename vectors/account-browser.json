@@ -462,7 +462,7 @@
       "id": "account-browser-scope-v1",
       "kind": "account.browser.scope",
       "input": "initial",
-      "expected": "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage"
+      "expected": "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage"
     },
     {
       "id": "account-browser-operation-77-v1",
@@ -1260,6 +1260,48 @@
       "id": "account-browser-operation-proof-denied-209-v1",
       "kind": "account.browser.operation.reject",
       "input": "{\"method\":\"POST\",\"path\":\"/api/v1/orgs/{org}/auth-proof/attempts/{attempt}/confirm\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-210-v1",
+      "kind": "account.browser.operation",
+      "input": "{\"method\":\"GET\",\"path\":\"/api/v1/orgs/{org}/auth-governance\"}",
+      "expected": "{\"scopes\":[\"auth-governance:manage\"],\"writerReceipt\":false}"
+    },
+    {
+      "id": "account-browser-operation-211-v1",
+      "kind": "account.browser.operation",
+      "input": "{\"method\":\"PUT\",\"path\":\"/api/v1/orgs/{org}/auth-governance\"}",
+      "expected": "{\"scopes\":[\"auth-governance:manage\"],\"writerReceipt\":false}"
+    },
+    {
+      "id": "account-browser-operation-212-v1",
+      "kind": "account.browser.operation",
+      "input": "{\"method\":\"DELETE\",\"path\":\"/api/v1/orgs/{org}/auth-governance\"}",
+      "expected": "{\"scopes\":[\"auth-governance:manage\"],\"writerReceipt\":false}"
+    },
+    {
+      "id": "account-browser-operation-governance-denied-213-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"POST\",\"path\":\"/api/v1/orgs/{org}/auth-governance\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-governance-denied-214-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"PATCH\",\"path\":\"/api/v1/orgs/{org}/auth-governance\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-governance-denied-215-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"GET\",\"path\":\"/api/v1/orgs/{org}/auth-governance/\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-governance-denied-216-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"GET\",\"path\":\"/api/v1/orgs/{id}/auth-governance\"}",
       "expected": "rejected"
     }
   ]

@@ -2,6 +2,8 @@
 import type {
   AccountBrowserPasswordLoginResponse,
   AccountBrowserRefreshResponse,
+  OrganizationAuthGovernanceEnable,
+  OrganizationAuthGovernanceSetting,
 } from "./index";
 
 declare const refresh: AccountBrowserRefreshResponse;
@@ -38,6 +40,25 @@ const bearerSession: AccountBrowserRefreshResponse = { ...session, token_type: "
 // @ts-expect-error The login response has the full initial family lifetime.
 const shortLogin: AccountBrowserPasswordLoginResponse = { ...session, refresh_expires_in: 3600 };
 
+declare const governance: OrganizationAuthGovernanceSetting;
+declare const enableGovernance: OrganizationAuthGovernanceEnable;
+const submittedKey: string = enableGovernance.api_key;
+if (governance.status === "disabled") {
+  const connection: null = governance.connection_revision;
+  void connection;
+} else {
+  const connection: string = governance.connection_revision;
+  void connection;
+}
+// @ts-expect-error The public setting omits the dedicated credential.
+const returnedKey = governance.api_key;
+// @ts-expect-error A disabled setting has no active or retired installation.
+const staleInstallation: OrganizationAuthGovernanceSetting = {
+  organization_id: "org", revision: "rev", status: "disabled",
+  connection_revision: null, application_id: null, installation_id: "ins_fixture",
+};
+
 void [access, scheme, accessSeconds, familySeconds, initialFamilySeconds, extension,
   nativeRefresh, admission, bootstrap, session, missingScheme, missingLifetime,
-  nativeSession, admissionSession, bearerSession, shortLogin];
+  nativeSession, admissionSession, bearerSession, shortLogin, submittedKey,
+  returnedKey, staleInstallation];

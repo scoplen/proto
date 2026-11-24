@@ -7,7 +7,7 @@ use uuid::Uuid;
 use super::{AccountBrowserCodecError, AccountBrowserFetchCredentials};
 
 /// Exact initial browser ceiling in byte order; never current membership or Cedar authority.
-pub const INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE: &str = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
+pub const INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE: &str = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
 
 /// Registered coarse browser permissions, independent of Device/Operator registries.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,6 +26,8 @@ pub enum AccountBrowserAccessScope {
     AuthConnectionManage,
     /// Manage the untested issuer draft of an authorized Organization.
     AuthDraftsManage,
+    /// Review, arm or disarm external certificate governance.
+    AuthGovernanceManage,
     /// Read or change the authenticated member's own identity link.
     AuthLinksSelf,
     /// Read or withdraw a named member's link with current Owner authority.
@@ -56,7 +58,7 @@ pub enum AccountBrowserAccessScope {
 
 impl AccountBrowserAccessScope {
     /// Every scope in canonical byte order.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::AccessRequestsDecide,
         Self::AccessRequestsRead,
         Self::AccessRequestsWrite,
@@ -64,6 +66,7 @@ impl AccountBrowserAccessScope {
         Self::AuditRead,
         Self::AuthConnectionManage,
         Self::AuthDraftsManage,
+        Self::AuthGovernanceManage,
         Self::AuthLinksSelf,
         Self::AuthLinksWithdraw,
         Self::AuthProofEstablish,
@@ -89,6 +92,7 @@ impl AccountBrowserAccessScope {
             Self::AuditRead => "audit:read",
             Self::AuthConnectionManage => "auth-connection:manage",
             Self::AuthDraftsManage => "auth-drafts:manage",
+            Self::AuthGovernanceManage => "auth-governance:manage",
             Self::AuthLinksSelf => "auth-links:self",
             Self::AuthLinksWithdraw => "auth-links:withdraw",
             Self::AuthProofEstablish => "auth-proof:establish",
@@ -149,6 +153,12 @@ pub enum AccountBrowserAccessOperation {
     AuthActivationConfirm,
     /// Suspend the exact current active revision.
     AuthConnectionSuspend,
+    /// Read the current external governance setting.
+    AuthGovernanceRead,
+    /// Verify and install the exact external governance setting.
+    AuthGovernanceEnable,
+    /// Explicitly disarm external governance.
+    AuthGovernanceDisable,
     /// Read the authenticated member's own link and the active connection.
     AuthLinkSelfRead,
     /// Start a link attempt for the authenticated member.
@@ -308,7 +318,7 @@ pub enum AccountBrowserAccessRequirement {
 
 impl AccountBrowserAccessOperation {
     /// Every operation in this finite browser registry.
-    pub const ALL: [Self; 88] = [
+    pub const ALL: [Self; 91] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -324,6 +334,9 @@ impl AccountBrowserAccessOperation {
         Self::AuthActivationAbandon,
         Self::AuthActivationConfirm,
         Self::AuthConnectionSuspend,
+        Self::AuthGovernanceRead,
+        Self::AuthGovernanceEnable,
+        Self::AuthGovernanceDisable,
         Self::AuthLinkSelfRead,
         Self::AuthLinkStart,
         Self::AuthLinkAttemptRead,
@@ -419,6 +432,9 @@ impl AccountBrowserAccessOperation {
             | Self::AuthActivationAbandon
             | Self::AuthActivationConfirm
             | Self::AuthConnectionSuspend => AnyScope(&[Scope::AuthConnectionManage]),
+            Self::AuthGovernanceRead | Self::AuthGovernanceEnable | Self::AuthGovernanceDisable => {
+                AnyScope(&[Scope::AuthGovernanceManage])
+            }
             Self::AuthLinkSelfRead
             | Self::AuthLinkStart
             | Self::AuthLinkAttemptRead
@@ -503,6 +519,7 @@ impl AccountBrowserAccessOperation {
             | Self::AuthDraftRead
             | Self::AuthDraftTestRead
             | Self::AuthConnectionRead
+            | Self::AuthGovernanceRead
             | Self::AuthActivationRead
             | Self::AuthLinkSelfRead
             | Self::AuthLinkAttemptRead
@@ -576,6 +593,7 @@ impl AccountBrowserAccessOperation {
             | Self::AuthLinkSelfUnlink
             | Self::AuthLinkNamedWithdraw
             | Self::AuthProofAbandon
+            | Self::AuthGovernanceDisable
             | Self::OrganizationGrantDelete => "DELETE",
             Self::InventoryHostReplace
             | Self::InventoryHostGroupReplace
@@ -584,7 +602,8 @@ impl AccountBrowserAccessOperation {
             | Self::InventorySnippetReplace
             | Self::OrganizationGroupReplace
             | Self::OrganizationPolicyReplace
-            | Self::OrganizationGrantReplace => "PUT",
+            | Self::OrganizationGrantReplace
+            | Self::AuthGovernanceEnable => "PUT",
         }
     }
     /// Canonical router template, never an untrusted URL.
@@ -609,6 +628,9 @@ impl AccountBrowserAccessOperation {
                 "/api/v1/orgs/{org}/auth-connection/activations/{attempt}/confirm"
             }
             Self::AuthConnectionSuspend => "/api/v1/orgs/{org}/auth-connection/suspend",
+            Self::AuthGovernanceRead | Self::AuthGovernanceEnable | Self::AuthGovernanceDisable => {
+                "/api/v1/orgs/{org}/auth-governance"
+            }
             Self::AuthLinkSelfRead | Self::AuthLinkSelfUnlink => "/api/v1/orgs/{org}/auth-link",
             Self::AuthLinkStart => "/api/v1/orgs/{org}/auth-link/attempts",
             Self::AuthLinkAttemptRead | Self::AuthLinkAbandon => {

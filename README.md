@@ -45,6 +45,11 @@ The reference peer checks single claim, original-family eligibility, binding cha
 and the deadline from the verified authentication time. Deployment adoption, provider exchange,
 and certificate issuance have their own acceptance.
 
+D-175 adds the browser-only `auth-governance:manage` scope and three Organization settings
+operations. The `auth_governance` codecs validate conditional writes, keep the API key in a
+redacting request buffer, and bind responses to the selected Organization and revision.
+The reference peer checks that refresh cannot widen an older family's scope.
+
 D-166 adds one untested issuer draft per Organization. The shared `auth_connection_draft`
 module validates the exact HTTPS issuer, request conditions, response metadata and Organization
 binding. Its reference peer exercises current Device and Account-browser authority,

@@ -45,6 +45,7 @@ export const controlPlanePaths = [
   "/orgs/{org}/auth-connection/activations/{attempt}",
   "/orgs/{org}/auth-connection/activations/{attempt}/confirm",
   "/orgs/{org}/auth-connection/suspend",
+  "/orgs/{org}/auth-governance",
   "/orgs/{org}/auth-link",
   "/orgs/{org}/auth-link/attempts",
   "/orgs/{org}/auth-link/attempts/{attempt}",

@@ -38,7 +38,7 @@ pub enum ExpectedRevision {
 }
 
 impl ExpectedRevision {
-    fn from_headers(
+    pub(crate) fn from_headers(
         if_match: Option<&str>,
         if_none_match: Option<&str>,
     ) -> Result<Self, DraftRequestError> {

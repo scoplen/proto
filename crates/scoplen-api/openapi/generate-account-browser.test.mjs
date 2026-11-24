@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { accountBrowserDefinitions, generateAccountBrowserTypes, initialAccountBrowserScope } from "./generate-account-browser.mjs";
+import { generateGovernanceTypes } from "./generate-auth-governance.mjs";
 
 const authored = JSON.parse(await readFile(new URL("v1.yaml", import.meta.url), "utf8"));
 
 test("D-140 exact four endpoints reuse shared shapes and independent principal", async () => {
   const expected = accountBrowserDefinitions();
   assert.equal(Object.keys(expected.paths).length, 4);
-  assert.equal(expected.operations.length, 87);
-  assert.equal(new Set(expected.operations.map(({ method, path }) => `${method} ${path}`)).size, 87);
+  assert.equal(expected.operations.length, 90);
+  assert.equal(new Set(expected.operations.map(({ method, path }) => `${method} ${path}`)).size, 90);
   const types = generateAccountBrowserTypes(authored);
   assert.match(types, /AccountBrowserPasswordLoginRequest = AccountPasswordLoginRequest/);
   assert.match(types, /AccountBrowserLogoutResponse = OperatorLogoutResponse/);
@@ -18,7 +19,7 @@ test("D-140 exact four endpoints reuse shared shapes and independent principal",
   const declarations = await readFile(new URL("types.ts", import.meta.url), "utf8");
   for (const name of ["AccountBrowserPasswordOptionsRequest", "AccountBrowserPasswordOptionsResponse", "AccountBrowserPasswordLoginRequest", "AccountBrowserPasswordLoginResponse", "AccountBrowserRefreshRequest", "AccountBrowserRefreshResponse", "AccountBrowserLogoutRequest", "AccountBrowserLogoutResponse", "initialAccountBrowserScope", "accountBrowserOperations"]) assert.ok(index.includes(name), `public export ${name}`);
   for (const name of Object.keys(expected.schemas)) assert.ok(declarations.includes(`${name}: ${name};`), `components schema ${name}`);
-  assert.equal(initialAccountBrowserScope.split(" ").length, 20);
+  assert.equal(initialAccountBrowserScope.split(" ").length, 21);
   assert.equal(authored.paths["/auth/accounts/browser/password/login"].post["x-scoplen-initial-browser-scope"], initialAccountBrowserScope);
   const refresh = authored.paths["/auth/accounts/browser/refresh"].post;
   assert.equal(refresh["x-scoplen-initial-browser-scope"], undefined);
@@ -36,7 +37,25 @@ test("D-155 adds exactly five existing Snippet routes with unchanged inventory s
     { method: "PUT", path: "/api/v1/orgs/{org}/snippets/{id}", scopes: ["inventory:write"], writerReceipt: false },
     { method: "DELETE", path: "/api/v1/orgs/{org}/snippets/{id}", scopes: ["inventory:write"], writerReceipt: false },
   ]);
-  assert.equal(initialAccountBrowserScope, "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
+  assert.equal(initialAccountBrowserScope, "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
+});
+
+test("D-175 governance is browser-only and returns no credential", () => {
+  const path = "/orgs/{org}/auth-governance";
+  assert.deepEqual(accountBrowserDefinitions().operations.filter(op => op.path === "/api/v1" + path),
+    ["GET", "PUT", "DELETE"].map(method => ({
+      method, path: "/api/v1" + path, scopes: ["auth-governance:manage"], writerReceipt: false,
+    })));
+  assert.match(generateGovernanceTypes(authored), /status: "disabled"; connection_revision: null/);
+  for (const mutate of [
+    d => d.paths[path].get.security.push({ accessToken: [], dpopProof: [] }),
+    d => { delete d.paths[path].put["x-scoplen-original-password-max-age-seconds"]; },
+    d => { d.components.schemas.OrganizationAuthGovernanceSetting.oneOf[0].properties.api_key = { type: "string" }; },
+    d => { d.paths[path + "/"] = d.paths[path]; },
+  ]) {
+    const copy = structuredClone(authored); mutate(copy);
+    assert.throws(() => generateGovernanceTypes(copy), /D-175/);
+  }
 });
 
 test("D-140 generator rejects byte limits, profile, cookie, scopes and writer drift", () => {

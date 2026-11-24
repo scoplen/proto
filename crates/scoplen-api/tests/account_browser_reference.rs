@@ -122,7 +122,7 @@ fn snippet_operations_keep_the_real_family_through_refresh_and_check_current_acc
 fn older_family_refresh_retains_its_scope_ceiling_and_fresh_login_acquires_draft_operations() {
     let mut previous = peer();
     let old = INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE
-        .replace(" auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run", "");
+        .replace(" auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run", "");
     previous.retain_scope_ceiling(&old).unwrap();
     assert!(previous.retain_scope_ceiling(INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE).is_err());
     previous
@@ -197,6 +197,30 @@ fn draft_scope_cannot_activate_connections_after_refresh() {
             Err(ReferenceAccountBrowserError::Denied)
         );
         current.authorize(&access(1), JKT, Some(ORIGIN), operation, &proof, 1101).unwrap();
+    }
+}
+
+#[test]
+fn governance_requires_a_new_family_when_the_previous_scope_ceiling_excludes_it() {
+    use AccountBrowserAccessOperation as Operation;
+    let mut previous = peer();
+    let ceiling = INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE.replace(" auth-governance:manage", "");
+    previous.retain_scope_ceiling(&ceiling).unwrap();
+    previous
+        .rotate(b"{}", &refresh(2), &access(3), &refresh(4), JKT, ORIGIN, "rotate", 1100)
+        .unwrap();
+    let mut current = peer();
+    for operation in [
+        Operation::AuthGovernanceRead,
+        Operation::AuthGovernanceEnable,
+        Operation::AuthGovernanceDisable,
+    ] {
+        let proof = operation.http_method();
+        assert_eq!(
+            previous.authorize(&access(3), JKT, Some(ORIGIN), operation, proof, 1101),
+            Err(ReferenceAccountBrowserError::Denied)
+        );
+        current.authorize(&access(1), JKT, Some(ORIGIN), operation, proof, 1101).unwrap();
     }
 }
 

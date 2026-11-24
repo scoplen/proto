@@ -30,7 +30,7 @@ add("logout-extension", "logout.response.reject", { revoked: true, extra: null }
 add("options-extension", "options.response", { ...options, extra: 1 }, options);
 add("options-request-field", "options.request.reject", { username: "alice", family_id: "chosen" });
 add("login-request-field", "login.request.reject", { ...login, device_id: "chosen" });
-add("scope", "scope", "initial", "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
+add("scope", "scope", "initial", "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage");
 const operation = (method, path, scopes, writerReceipt = false, fetchCredentials) => add(`operation-${vectors.length}`, "operation", { method, path }, { scopes, writerReceipt, fetchCredentials });
 operation("GET", "/api/v1/accounts/me", ["account:read"]);
 for (const [method, suffix, scopes] of [["POST", "", ["orgs:create"]], ["GET", "", ["orgs:read"]], ["GET", "/{org}", ["orgs:read"]], ["PATCH", "/{org}", ["orgs:write"]]]) operation(method, `/api/v1/orgs${suffix}`, scopes);
@@ -103,6 +103,12 @@ for (const [method, suffix, credentials] of [
 for (const [method, suffix] of [["GET", "/attempts"], ["POST", "/devices"],
   ["GET", "/attempts/{id}"], ["POST", "/attempts/{attempt}/confirm"]]) {
   add(`operation-proof-denied-${vectors.length}`, "operation.reject", { method, path: proof + suffix });
+}
+
+const governance = "/api/v1/orgs/{org}/auth-governance";
+for (const method of ["GET", "PUT", "DELETE"]) operation(method, governance, ["auth-governance:manage"]);
+for (const [method, path] of [["POST", governance], ["PATCH", governance], ["GET", governance + "/"], ["GET", governance.replace("{org}", "{id}")]]) {
+  add(`operation-governance-denied-${vectors.length}`, "operation.reject", { method, path });
 }
 
 const output = `${JSON.stringify({ format: "scoplen-test-vectors", version: 1, vectors }, null, 2)}\n`;

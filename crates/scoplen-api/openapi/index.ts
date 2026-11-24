@@ -191,6 +191,8 @@ export type {
   OrganizationProofDevicePage,
   OrganizationDeviceProofAttempt,
   OrganizationDeviceProofStarted,
+  OrganizationAuthGovernanceEnable,
+  OrganizationAuthGovernanceSetting,
   DraftLoginCredentials,
   DraftLoginAttempt,
   DraftLoginStarted,
