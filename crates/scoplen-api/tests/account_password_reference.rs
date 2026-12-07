@@ -940,7 +940,6 @@ mod options_admission {
         let business = peer.summary().unwrap();
         let options = admitted_options(&peer, &rates, 1, &payload.username, NOW).unwrap();
         assert_eq!(options.salt, payload.password_salt);
-        // Login remains the explicitly admitted-only reference operation in this outcome.
         let response = peer.password_login(login_body(&options, 0x12), || NOW).unwrap();
         let snapshot = AccountBootstrapSnapshot::from_cbor(response.snapshot.as_bytes()).unwrap();
         assert_eq!(snapshot.account_id, payload.account_id);
@@ -1041,5 +1040,186 @@ mod options_admission {
         assert_ne!(next.attempt_id, first.attempt_id);
         assert_eq!(next.expires_at_ms, NOW + 180_000);
         assert_eq!(peer.password_summary().unwrap().attempts, 11);
+    }
+}
+
+mod login_admission {
+    use std::net::{IpAddr, Ipv4Addr};
+
+    use scoplen_api::{
+        account_rate_reference::{
+            ReferenceAccountRateError as RateError, ReferenceAccountRateFault as RateFault,
+            ReferenceAccountRatePeer as Rates,
+        },
+        account_registration_reference::ReferencePasswordLoginAdmissionError as LoginError,
+    };
+
+    use super::*;
+
+    fn fixture() -> (Peer, Rates) {
+        (Peer::new(ORIGIN).unwrap(), Rates::new(ORIGIN, &[7; 32]).unwrap())
+    }
+
+    fn source(index: u32) -> IpAddr {
+        IpAddr::V4(Ipv4Addr::from(index))
+    }
+
+    fn login(
+        peer: &Peer,
+        rates: &Rates,
+        address: u32,
+        attempt: &AccountPasswordOptionsResponse,
+        password: u8,
+        now: u64,
+    ) -> Result<AccountPasswordLoginResponse, LoginError> {
+        peer.password_login_with_admission(
+            rates,
+            source(address),
+            || Ok(login_body(attempt, password)),
+            || now,
+        )
+    }
+
+    fn delay(error: LoginError) -> u16 {
+        let LoginError::Admission(RateError::RateLimited(headers)) = error else {
+            panic!("expected common rate denial: {error:?}");
+        };
+        assert_eq!(headers.rate_limit_policy(), "\"authentication\";q=30;w=60");
+        headers.retry_after_seconds()
+    }
+
+    #[test]
+    fn source_charges_body_and_decode_failures_before_opening_an_attempt() {
+        let (peer, rates) = fixture();
+        let window_start = NOW - NOW % 60_000;
+        for index in 0..30 {
+            let (body, expected) = match index {
+                0 => (Err(Error::StorageUnavailable), Error::StorageUnavailable),
+                1 => (Ok(SecretVec::new(vec![b' '; 513])), Error::TooLarge),
+                _ => (Ok(SecretVec::new(b"{}".to_vec())), Error::InvalidRequest),
+            };
+            assert_eq!(
+                peer.password_login_with_admission(&rates, source(1), || body, || window_start),
+                Err(LoginError::Login(expected)),
+            );
+        }
+        let denied = peer
+            .password_login_with_admission(
+                &rates,
+                source(1),
+                || panic!("source denial read the body"),
+                || window_start,
+            )
+            .unwrap_err();
+        assert_eq!(delay(denied), 60);
+        assert_eq!(rates.summary().unwrap().rows, 1);
+        assert_eq!(peer.password_summary().unwrap().denials, 0);
+    }
+
+    #[test]
+    fn wrong_password_charges_the_bound_username_without_consuming_a_throttled_attempt() {
+        let (peer, rates) = fixture();
+        let account = register(&peer);
+        let wrong = options(&peer, &account.username, NOW);
+        let correct = options(&peer, &account.username, NOW);
+
+        assert_eq!(
+            login(&peer, &rates, 1, &wrong, 0, NOW),
+            Err(LoginError::Login(Error::AuthenticationRequired)),
+        );
+        assert_eq!(rates.summary().unwrap().rows, 2);
+        assert_eq!(rates.summary().unwrap().denials, 1);
+        assert_eq!(delay(login(&peer, &rates, 2, &correct, 0x12, NOW).unwrap_err()), 1);
+        assert_eq!(peer.password_summary().unwrap().attempts, 1);
+
+        let response = login(&peer, &rates, 2, &correct, 0x12, NOW + 1_000).unwrap();
+        let snapshot = AccountBootstrapSnapshot::from_cbor(response.snapshot.as_bytes()).unwrap();
+        assert_eq!(snapshot.account_id, account.account_id);
+        assert_eq!(snapshot.key_bundle, account.key_bundle);
+        assert_eq!(response.expires_at_ms, NOW + 301_000);
+        assert_eq!(rates.summary().unwrap().rows, 4);
+        assert_eq!(peer.password_summary().unwrap().attempts, 0);
+
+        let later_wrong = options(&peer, &account.username, NOW + 1_000);
+        assert_eq!(
+            login(&peer, &rates, 2, &later_wrong, 0, NOW + 1_000),
+            Err(LoginError::Login(Error::AuthenticationRequired)),
+        );
+        let later_correct = options(&peer, &account.username, NOW + 1_000);
+        assert_eq!(
+            delay(login(&peer, &rates, 3, &later_correct, 0x12, NOW + 1_000).unwrap_err()),
+            1,
+        );
+    }
+
+    #[test]
+    fn mandatory_denial_audit_failure_and_confirmed_login_rollback_keep_the_attempt() {
+        let (peer, rates) = fixture();
+        let account = register(&peer);
+        let attempt = options(&peer, &account.username, NOW);
+        let before = peer.password_summary().unwrap();
+        rates.set_fault(RateFault::DenialAudit).unwrap();
+        assert_eq!(
+            login(&peer, &rates, 1, &attempt, 0, NOW),
+            Err(LoginError::Admission(RateError::StorageUnavailable)),
+        );
+        assert_eq!(peer.password_summary().unwrap(), before);
+        assert_eq!(rates.summary().unwrap().denials, 0);
+
+        peer.set_fault(Fault::Audit).unwrap();
+        assert_eq!(
+            login(&peer, &rates, 1, &attempt, 0x12, NOW),
+            Err(LoginError::Login(Error::StorageUnavailable)),
+        );
+        assert_eq!(peer.password_summary().unwrap(), before);
+        assert!(login(&peer, &rates, 1, &attempt, 0x12, NOW).is_ok());
+        assert_eq!(peer.password_summary().unwrap().capabilities, 1);
+    }
+
+    #[test]
+    fn expiry_at_the_final_rate_clock_sample_records_denial_without_a_capability() {
+        let (peer, rates) = fixture();
+        let account = register(&peer);
+        let attempt = options(&peer, &account.username, NOW);
+        let mut time = [NOW; 6];
+        time[5] = attempt.expires_at_ms;
+        let mut time = time.into_iter();
+        assert_eq!(
+            peer.password_login_with_admission(
+                &rates,
+                source(1),
+                || Ok(login_body(&attempt, 0x12)),
+                || time.next().unwrap(),
+            ),
+            Err(LoginError::Login(Error::AuthenticationRequired)),
+        );
+        assert!(time.next().is_none());
+        assert_eq!(rates.summary().unwrap().denials, 1);
+        assert_eq!(peer.password_summary().unwrap().capabilities, 0);
+        assert_eq!(peer.password_summary().unwrap().denials, 1);
+    }
+
+    #[test]
+    fn durable_admission_time_prevents_success_after_a_backwards_clock_read() {
+        let (peer, rates) = fixture();
+        let account = register(&peer);
+        let attempt = options(&peer, &account.username, NOW);
+        assert_eq!(
+            peer.password_login_with_admission(
+                &rates,
+                source(1),
+                || {
+                    rates.maintain(|| attempt.expires_at_ms).unwrap();
+                    Ok(login_body(&attempt, 0x12))
+                },
+                || NOW,
+            ),
+            Err(LoginError::Login(Error::AuthenticationRequired)),
+        );
+        assert_eq!(rates.summary().unwrap().high_water_ms, attempt.expires_at_ms);
+        assert_eq!(rates.summary().unwrap().denials, 1);
+        assert_eq!(peer.password_summary().unwrap().capabilities, 0);
+        let fresh = options(&peer, &account.username, NOW);
+        assert_eq!(fresh.expires_at_ms, attempt.expires_at_ms + 120_000);
     }
 }

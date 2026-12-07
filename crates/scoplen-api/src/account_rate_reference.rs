@@ -513,21 +513,22 @@ impl ReferenceAccountRateRequest {
         outcome: ReferenceAccountRateOutcome,
         clock: impl FnOnce() -> u64,
     ) -> Result<(), ReferenceAccountRateError> {
-        if self.phase == Phase::Closed
-            || outcome == ReferenceAccountRateOutcome::Authenticated
-                && (self.phase != Phase::Ready
-                    || matches!(
-                        self.operation,
-                        AccountEntryOperation::RequestChallenge
-                            | AccountEntryOperation::PasswordOptions
-                    ))
-        {
-            return Err(ReferenceAccountRateError::InvalidRequest);
-        }
+        self.validate_outcome(outcome)?;
+        self.finish_with(clock, |_| (outcome, ()))
+    }
+
+    /// Select the outcome after acquiring the admission lock and sampling its durable time.
+    pub(crate) fn finish_with<T>(
+        self,
+        clock: impl FnOnce() -> u64,
+        decide: impl FnOnce(u64) -> (ReferenceAccountRateOutcome, T),
+    ) -> Result<T, ReferenceAccountRateError> {
         let mut state = self.peer.lock()?;
         let now = state.time(clock());
+        let (outcome, result) = decide(now);
+        self.validate_outcome(outcome)?;
         if outcome == ReferenceAccountRateOutcome::Other {
-            return Ok(());
+            return Ok(result);
         }
         let denials = state
             .denials
@@ -565,6 +566,24 @@ impl ReferenceAccountRateRequest {
             state.put(key, bucket, due);
         }
         state.denials = denials;
+        Ok(result)
+    }
+
+    fn validate_outcome(
+        &self,
+        outcome: ReferenceAccountRateOutcome,
+    ) -> Result<(), ReferenceAccountRateError> {
+        if self.phase == Phase::Closed
+            || outcome == ReferenceAccountRateOutcome::Authenticated
+                && (self.phase != Phase::Ready
+                    || matches!(
+                        self.operation,
+                        AccountEntryOperation::RequestChallenge
+                            | AccountEntryOperation::PasswordOptions
+                    ))
+        {
+            return Err(ReferenceAccountRateError::InvalidRequest);
+        }
         Ok(())
     }
 }
