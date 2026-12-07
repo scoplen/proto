@@ -23,7 +23,7 @@ http = "=1.5.0"
 p256 = { version = "0.14.0", features = ["ecdsa"] }
 scoplen-model = { path = "../scoplen-model", version = "0.1.0" }
 serde = { version = "1.0.219", features = ["derive"] }
-serde_json = "1.0.140"
+serde_json = "1.0.157"
 sha2 = "0.10.9"
 subtle = "2.6.1"
 thiserror.workspace = true
