@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! D-177 single-attempt transition reference. Real authentication, current-authority lookup,
+//! D-181 single-attempt transition reference. Real authentication, current-authority lookup,
 //! durable state, admission and transaction-coupled audit are consumer checks.
 
 use uuid::Uuid;
@@ -56,7 +56,7 @@ impl ReferenceHostedTeamBinding {
     pub fn start(context: HostedTeamBindingContext, generation: u64, now: i64) -> Option<Self> {
         let expires_at = HostedTeamBindingStart {
             id: context.id,
-            cloud_account_id: context.cloud_account_id.clone(),
+            hosting_tenant_id: context.hosting_tenant_id.clone(),
         }
         .expires_at_start(now)
         .ok()?;

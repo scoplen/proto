@@ -12,7 +12,14 @@ const browserOrigin = header("Origin", { type: "string", format: "uri", descript
 const identifier = { type: "string", minLength: 1, maxLength: 96, pattern: "^[a-z0-9][a-z0-9_-]{0,95}$" };
 const origin = { type: "string", format: "uri", maxLength: 253, pattern: "^https://[^/?#@]+$" };
 const timestamp = { type: "string", format: "date-time", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$" };
-const context = { id: uuid, cloud_origin: origin, deployment_origin: origin, allocation_id: identifier, cloud_account_id: identifier };
+const hostingTenant = { ...identifier, description: "Opaque tenant identifier in the authenticated hosting service." };
+const context = {
+  id: uuid,
+  hosting_origin: { ...origin, description: "Canonical HTTPS origin of the registered hosting service." },
+  deployment_origin: { ...origin, description: "Canonical HTTPS origin of the allocated Scoplen deployment." },
+  allocation_id: { ...identifier, description: "Opaque allocation identifier in the registered hosting service." },
+  hosting_tenant_id: hostingTenant,
+};
 const attemptSchema = "HostedTeamBindingAttempt";
 const receiptSchema = "HostedTeamBindingReceipt";
 const startSchema = "HostedTeamBindingStart";
@@ -53,9 +60,9 @@ export function hostedTeamBrowserOperations() {
 
 export function hostedTeamBindingDefinitions() {
   const security = { type: "http", scheme: "bearer", bearerFormat: "sph_",
-    description: "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to one provisioned allocation and trusted runtime origin." };
+    description: "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to the registered hosting service origin, allocated Scoplen deployment origin and opaque allocation identifier." };
   const schemas = {
-    [startSchema]: { ...object({ id: uuid, cloud_account_id: identifier }, false), "x-scoplen-max-bytes": 1024 },
+    [startSchema]: { ...object({ id: uuid, hosting_tenant_id: hostingTenant }, false), "x-scoplen-max-bytes": 1024 },
     [attemptSchema]: { ...object({ ...context, status: { type: "string", enum: ["pending", "approved", "redeemed"] }, expires_at: timestamp }, false),
       "x-scoplen-max-bytes": 4096 },
     [receiptSchema]: { ...object({ ...context, organization_id: uuid, redeemed_at: timestamp }, false), "x-scoplen-max-bytes": 4096 },
@@ -81,28 +88,28 @@ export function hostedTeamBindingDefinitions() {
 
 export function generateHostedTeamBindingTypes(document) {
   const { security, schemas, paths } = hostedTeamBindingDefinitions();
-  if (!isDeepStrictEqual(document.components?.securitySchemes?.hostedTeamServiceAccess, security)) throw new Error("D-177 service credential drift");
+  if (!isDeepStrictEqual(document.components?.securitySchemes?.hostedTeamServiceAccess, security)) throw new Error("D-181 service credential drift");
   for (const [path, definition] of Object.entries(paths)) {
-    if (!isDeepStrictEqual(document.paths?.[path], definition)) throw new Error(`D-177 endpoint drift: ${path}`);
+    if (!isDeepStrictEqual(document.paths?.[path], definition)) throw new Error(`D-181 endpoint drift: ${path}`);
   }
   const usesServiceCredential = security => security?.some(requirement => Object.hasOwn(requirement, "hostedTeamServiceAccess"));
-  if (usesServiceCredential(document.security)) throw new Error("D-177 service credential cannot be a global requirement");
+  if (usesServiceCredential(document.security)) throw new Error("D-181 service credential cannot be a global requirement");
   for (const [path, operations] of Object.entries(document.paths)) {
     if (path === servicePath || path === redeemPath) continue;
     if (Object.values(operations).some(operation => usesServiceCredential(operation?.security))) {
-      throw new Error(`D-177 service credential used on another path: ${path}`);
+      throw new Error(`D-181 service credential used on another path: ${path}`);
     }
   }
   for (const [name, definition] of Object.entries(schemas)) {
-    if (!isDeepStrictEqual(document.components?.schemas?.[name], definition)) throw new Error(`D-177 schema drift: ${name}`);
+    if (!isDeepStrictEqual(document.components?.schemas?.[name], definition)) throw new Error(`D-181 schema drift: ${name}`);
   }
   return `export const hostedTeamBindingConsolePath = "/bind-team" as const;
 export interface HostedTeamBindingStart {
   id: string;
-  cloud_account_id: string;
+  hosting_tenant_id: string;
 }
 export interface HostedTeamBindingContext extends HostedTeamBindingStart {
-  cloud_origin: string;
+  hosting_origin: string;
   deployment_origin: string;
   allocation_id: string;
 }

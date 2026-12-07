@@ -382,10 +382,10 @@ export type OrganizationAuthGovernanceSetting = { organization_id: string; revis
 export const hostedTeamBindingConsolePath = "/bind-team" as const;
 export interface HostedTeamBindingStart {
   id: string;
-  cloud_account_id: string;
+  hosting_tenant_id: string;
 }
 export interface HostedTeamBindingContext extends HostedTeamBindingStart {
-  cloud_origin: string;
+  hosting_origin: string;
   deployment_origin: string;
   allocation_id: string;
 }

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use scoplen_api::hosted_team_binding::{
-    HostedTeamBindingAttempt, HostedTeamBindingReceipt, HostedTeamBindingStart,
-    HostedTeamBindingStatus, MAX_HOSTED_TEAM_START_BYTES, parse_hosted_team_credential,
+    HostedTeamBindingAttempt, HostedTeamBindingContext, HostedTeamBindingReceipt,
+    HostedTeamBindingStart, HostedTeamBindingStatus, MAX_HOSTED_TEAM_START_BYTES,
+    parse_hosted_team_credential,
     reference::{
         ReferenceHostedTeamBinding, ReferenceHostedTeamOwner, ReferenceHostedTeamRedemption,
     },
@@ -72,7 +73,7 @@ fn fixed_expiry_and_input_bounds() {
 
     let attempt_body = &document.vectors[1].input;
     for (valid, invalid) in [
-        ("https://cloud.example", "https://cloud.example/"),
+        ("https://hosting.example", "https://hosting.example/"),
         ("https://team.example:8443", "http://team.example:8443"),
         ("2024-09-08T23:08:11.104Z", "2024-09-08T23:08:12.104Z"),
         ("approved", "other"),
@@ -104,14 +105,24 @@ fn hosting_credential_format_is_separate_and_canonical() {
 }
 
 #[test]
-fn original_owner_and_allocation_control_receipt_recovery() {
+fn original_owner_and_hosting_scope_control_receipt_recovery() {
     const CREATED: i64 = 1_725_836_591_104;
     let fixture = vectors();
     let context =
         HostedTeamBindingAttempt::from_json(fixture.vectors[1].input.as_bytes()).unwrap().context;
     let mut binding = ReferenceHostedTeamBinding::start(context.clone(), 1, CREATED).unwrap();
-    let mut different_allocation = context.clone();
-    different_allocation.allocation_id = "ins_foreign".into();
+    let foreign_contexts = [
+        HostedTeamBindingContext { allocation_id: "allocation_foreign".into(), ..context.clone() },
+        HostedTeamBindingContext {
+            hosting_origin: "https://other-hosting.example".into(),
+            ..context.clone()
+        },
+        HostedTeamBindingContext { hosting_tenant_id: "tenant_foreign".into(), ..context.clone() },
+        HostedTeamBindingContext {
+            deployment_origin: "https://other-team.example:8443".into(),
+            ..context.clone()
+        },
+    ];
     let owner = ReferenceHostedTeamOwner {
         organization_id: Uuid::parse_str("0191d3e0-8000-7000-8000-000000000002").unwrap(),
         membership_id: Uuid::parse_str("0191d3e0-8000-7000-8000-000000000003").unwrap(),
@@ -129,7 +140,10 @@ fn original_owner_and_allocation_control_receipt_recovery() {
     assert!(binding.review(Some(owner), Some(2), CREATED).is_none());
     assert!(binding.approve(Some(owner), None, CREATED).is_none());
     assert!(binding.approve(Some(owner), Some(2), CREATED).is_none());
-    assert!(binding.redeem(&different_allocation, 1, Some(owner), CREATED).is_none());
+    for foreign in &foreign_contexts {
+        assert!(binding.repeat_start(foreign, 1, CREATED).is_none());
+        assert!(binding.redeem(foreign, 1, Some(owner), CREATED).is_none());
+    }
     assert_eq!(
         binding.redeem(&context, 1, None, CREATED),
         Some(ReferenceHostedTeamRedemption::Pending)
@@ -162,6 +176,9 @@ fn original_owner_and_allocation_control_receipt_recovery() {
     );
     assert!(binding.redeem(&context, 2, Some(owner), CREATED + 1).is_none());
     let original = binding.redeem(&context, 1, Some(owner), CREATED + 2).unwrap();
+    for foreign in &foreign_contexts {
+        assert!(binding.redeem(foreign, 1, Some(owner), CREATED + 3).is_none());
+    }
     assert_eq!(binding.redeem(&context, 1, Some(owner), CREATED + 3), Some(original));
     assert!(binding.redeem(&context, 1, None, CREATED + 3).is_none());
     assert_eq!(

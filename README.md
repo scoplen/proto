@@ -8,9 +8,10 @@ source for both native Console builds. Its crates are licensed under Apache-2.0.
 
 ## Status
 
-D-177 defines the native Console review and confirmation contract for an isolated hosted Team
-allocation. The `hosted_team_binding` module validates the dedicated `sph_` credential format,
-the fixed attempt expiry and exact receipt context. The optional `hosting:bind` browser scope
+D-181 defines the current native Console review and confirmation contract for a Team
+allocation from a registered hosting service. The `hosted_team_binding` module validates the
+dedicated `sph_` credential format, fixed attempt expiry and exact receipt context, including
+the hosting origin and opaque tenant identifier. The optional `hosting:bind` browser scope
 applies to fresh families when the capability is enabled. Run
 `node scripts/generate-hosted-team-binding-vectors.mjs --check` to verify the independent wire
 vectors and parser seeds. Runtime credential rotation, native authorization, durable receipts

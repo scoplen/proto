@@ -5,49 +5,103 @@
     {
       "id": "hosted-team-start-v1",
       "kind": "hosted.team.start",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"test-cloud\"}",
-      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"test-cloud\"}"
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\"}"
     },
     {
       "id": "hosted-team-attempt-v1",
       "kind": "hosted.team.attempt",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}",
-      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}"
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}"
     },
     {
       "id": "hosted-team-receipt-v1",
       "kind": "hosted.team.receipt",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
-      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}"
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}"
     },
     {
       "id": "hosted-team-ambiguous-start-v1",
       "kind": "hosted.team.start",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"test-cloud\",\"cloud_account_id\":\"second\"}",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"hosting_tenant_id\":\"second\"}",
       "expected": "reject"
     },
     {
       "id": "hosted-team-foreign-allocation-receipt-v1",
       "kind": "hosted.team.receipt",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_other\",\"cloud_account_id\":\"test-cloud\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_other\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-foreign-hosting-service-receipt-v1",
+      "kind": "hosted.team.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://other-hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-foreign-tenant-receipt-v1",
+      "kind": "hosted.team.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_other\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-foreign-deployment-receipt-v1",
+      "kind": "hosted.team.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://other-team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
       "expected": "reject"
     },
     {
       "id": "hosted-team-default-port-attempt-v1",
       "kind": "hosted.team.attempt",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example:443\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example:443\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}",
       "expected": "reject"
     },
     {
       "id": "hosted-team-receipt-extra-field-v1",
       "kind": "hosted.team.receipt",
-      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_origin\":\"https://cloud.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"ins_test\",\"cloud_account_id\":\"test-cloud\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\",\"account_id\":\"unexpected\"}",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\",\"account_id\":\"unexpected\"}",
       "expected": "reject"
     },
     {
       "id": "hosted-team-mixed-case-uuid-v1",
       "kind": "hosted.team.start",
-      "input": "{\"id\":\"0191D3E0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"test-cloud\"}",
+      "input": "{\"id\":\"0191D3E0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-legacy-start-v1",
+      "kind": "hosted.team.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"tenant_example\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-legacy-attempt-v1",
+      "kind": "hosted.team.attempt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"tenant_example\",\"cloud_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-legacy-receipt-v1",
+      "kind": "hosted.team.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"cloud_account_id\":\"tenant_example\",\"cloud_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-mixed-start-v1",
+      "kind": "hosted.team.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"cloud_account_id\":\"tenant_example\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-mixed-attempt-v1",
+      "kind": "hosted.team.attempt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"status\":\"approved\",\"expires_at\":\"2024-09-08T23:08:11.104Z\",\"cloud_account_id\":\"tenant_example\",\"cloud_origin\":\"https://hosting.example\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-team-mixed-receipt-v1",
+      "kind": "hosted.team.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://team.example:8443\",\"allocation_id\":\"allocation_example\",\"hosting_tenant_id\":\"tenant_example\",\"organization_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"redeemed_at\":\"2024-09-08T23:04:00Z\",\"cloud_account_id\":\"tenant_example\",\"cloud_origin\":\"https://hosting.example\"}",
       "expected": "reject"
     }
   ]

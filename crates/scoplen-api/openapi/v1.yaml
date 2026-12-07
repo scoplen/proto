@@ -20522,7 +20522,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "sph_",
-        "description": "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to one provisioned allocation and trusted runtime origin."
+        "description": "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to the registered hosting service origin, allocated Scoplen deployment origin and opaque allocation identifier."
       }
     },
     "parameters": {
@@ -32484,7 +32484,7 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "cloud_account_id"
+          "hosting_tenant_id"
         ],
         "properties": {
           "id": {
@@ -32492,11 +32492,12 @@
             "format": "uuid",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
-          "cloud_account_id": {
+          "hosting_tenant_id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque tenant identifier in the authenticated hosting service."
           }
         },
         "x-scoplen-max-bytes": 1024
@@ -32506,10 +32507,10 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "cloud_origin",
+          "hosting_origin",
           "deployment_origin",
           "allocation_id",
-          "cloud_account_id",
+          "hosting_tenant_id",
           "status",
           "expires_at"
         ],
@@ -32519,29 +32520,33 @@
             "format": "uuid",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
-          "cloud_origin": {
+          "hosting_origin": {
             "type": "string",
             "format": "uri",
             "maxLength": 253,
-            "pattern": "^https://[^/?#@]+$"
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the registered hosting service."
           },
           "deployment_origin": {
             "type": "string",
             "format": "uri",
             "maxLength": 253,
-            "pattern": "^https://[^/?#@]+$"
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the allocated Scoplen deployment."
           },
           "allocation_id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque allocation identifier in the registered hosting service."
           },
-          "cloud_account_id": {
+          "hosting_tenant_id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque tenant identifier in the authenticated hosting service."
           },
           "status": {
             "type": "string",
@@ -32564,10 +32569,10 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "cloud_origin",
+          "hosting_origin",
           "deployment_origin",
           "allocation_id",
-          "cloud_account_id",
+          "hosting_tenant_id",
           "organization_id",
           "redeemed_at"
         ],
@@ -32577,29 +32582,33 @@
             "format": "uuid",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
-          "cloud_origin": {
+          "hosting_origin": {
             "type": "string",
             "format": "uri",
             "maxLength": 253,
-            "pattern": "^https://[^/?#@]+$"
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the registered hosting service."
           },
           "deployment_origin": {
             "type": "string",
             "format": "uri",
             "maxLength": 253,
-            "pattern": "^https://[^/?#@]+$"
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the allocated Scoplen deployment."
           },
           "allocation_id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque allocation identifier in the registered hosting service."
           },
-          "cloud_account_id": {
+          "hosting_tenant_id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque tenant identifier in the authenticated hosting service."
           },
           "organization_id": {
             "type": "string",

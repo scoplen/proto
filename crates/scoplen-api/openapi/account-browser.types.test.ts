@@ -4,6 +4,7 @@ import type {
   AccountBrowserRefreshResponse,
   HostedTeamBindingAttempt,
   HostedTeamBindingReceipt,
+  HostedTeamBindingStart,
   OrganizationAuthGovernanceEnable,
   OrganizationAuthGovernanceSetting,
 } from "./index";
@@ -65,7 +66,13 @@ declare const hostedAttempt: HostedTeamBindingAttempt;
 declare const hostedReceipt: HostedTeamBindingReceipt;
 const hostingEntry: "/bind-team" = hostedTeamBindingConsolePath;
 const bindingStatus: "pending" | "approved" | "redeemed" = hostedAttempt.status;
+const registeredHostingOrigin: string = hostedReceipt.hosting_origin;
+const hostedStart: HostedTeamBindingStart = { id: hostedAttempt.id, hosting_tenant_id: hostedAttempt.hosting_tenant_id };
 const selectedOrganization: string = hostedReceipt.organization_id;
+// @ts-expect-error The old provider-specific field set was removed before Stable.
+const legacyHostingOrigin = hostedReceipt.cloud_origin;
+// @ts-expect-error The start has only the opaque hosting tenant identifier.
+const legacyHostingAccount = hostedStart.cloud_account_id;
 // @ts-expect-error The credential does not cross into the browser-visible receipt.
 const hostingCredential = hostedReceipt.service_credential;
 // @ts-expect-error An unredeemed attempt does not assert an Organization.
@@ -74,5 +81,5 @@ const pendingOrganization = hostedAttempt.organization_id;
 void [access, scheme, accessSeconds, familySeconds, initialFamilySeconds, extension,
   nativeRefresh, admission, bootstrap, session, missingScheme, missingLifetime,
   nativeSession, admissionSession, bearerSession, shortLogin, submittedKey,
-  returnedKey, staleInstallation, hostingEntry, bindingStatus, selectedOrganization,
-  hostingCredential, pendingOrganization];
+  returnedKey, staleInstallation, hostingEntry, bindingStatus, registeredHostingOrigin, hostedStart,
+  selectedOrganization, legacyHostingOrigin, legacyHostingAccount, hostingCredential, pendingOrganization];

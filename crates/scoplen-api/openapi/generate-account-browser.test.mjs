@@ -78,7 +78,7 @@ test("D-140 generator rejects byte limits, profile, cookie, scopes and writer dr
   }
 });
 
-test("D-177 keeps hosted service and native Owner operations separate", () => {
+test("D-181 defines exact neutral hosting schemas and keeps native Owner operations separate", () => {
   const service = "/hosting/team-bindings";
   const review = "/orgs/{org}/hosting/team-bindings/{attempt}";
   assert.deepEqual(authored.paths[service].post.security, [{ hostedTeamServiceAccess: [] }]);
@@ -89,15 +89,28 @@ test("D-177 keeps hosted service and native Owner operations separate", () => {
   assert.equal(authored.components.schemas.OrganizationCommitOutcomeUnknownProblem.allOf[1].properties.retryable.const, true);
   assert.equal(authored.paths["/auth/accounts/browser/password/login"].post["x-scoplen-hosted-team-browser-scope"], "hosting:bind");
   assert.ok(!initialAccountBrowserScope.includes("hosting:bind"));
+  const schemas = authored.components.schemas;
+  const context = ["id", "hosting_origin", "deployment_origin", "allocation_id", "hosting_tenant_id"];
+  for (const [name, fields] of [
+    ["HostedTeamBindingStart", ["id", "hosting_tenant_id"]],
+    ["HostedTeamBindingAttempt", [...context, "status", "expires_at"]],
+    ["HostedTeamBindingReceipt", [...context, "organization_id", "redeemed_at"]],
+  ]) {
+    assert.equal(schemas[name].additionalProperties, false);
+    assert.deepEqual(schemas[name].required, fields);
+    assert.deepEqual(Object.keys(schemas[name].properties), fields);
+  }
   assert.match(generateHostedTeamBindingTypes(authored), /interface HostedTeamBindingReceipt/);
   for (const mutate of [
     d => { d.paths[service].post.security = [{ accountBrowserAccess: [], dpopProof: [] }]; },
     d => { delete d.paths[review + "/approve"].post["x-scoplen-original-password-max-age-seconds"]; },
     d => { d.components.schemas.HostedTeamBindingReceipt.additionalProperties = true; },
+    d => { d.components.schemas.HostedTeamBindingStart.required[1] = "cloud_account_id"; },
+    d => { d.components.schemas.HostedTeamBindingReceipt.properties.cloud_origin = { type: "string" }; },
     d => { d.security = [{ hostedTeamServiceAccess: [] }]; },
     d => { d.paths["/orgs/{org}/members"].get.security.push({ hostedTeamServiceAccess: [] }); },
   ]) {
     const copy = structuredClone(authored); mutate(copy);
-    assert.throws(() => generateHostedTeamBindingTypes(copy), /D-177/);
+    assert.throws(() => generateHostedTeamBindingTypes(copy), /D-181/);
   }
 });
