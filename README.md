@@ -2,9 +2,9 @@
 
 Shared Rust contracts and protocol libraries for Scoplen.
 
-Scoplen is a Plystra project. This repository is the shared foundation for the client and server
-workstreams; it does not contain the desktop client or the server process. Its crates are licensed
-under Apache-2.0.
+Scoplen is a Plystra project. This repository supplies the shared Rust contracts and protocol
+libraries for Client and Server, and the generated public API declarations and browser WASM
+source for both native Console builds. Its crates are licensed under Apache-2.0.
 
 ## Status
 
@@ -14,7 +14,10 @@ the fixed attempt expiry and exact receipt context. The optional `hosting:bind` 
 applies to fresh families when the capability is enabled. Run
 `node scripts/generate-hosted-team-binding-vectors.mjs --check` to verify the independent wire
 vectors and parser seeds. Runtime credential rotation, native authorization, durable receipts
-and Console adoption have separate consumer acceptance.
+and Console adoption have separate consumer acceptance. The contract is on Proto main
+from `a81a0dc`. Both Console builds pinned at `d2efc5f` contain its generated types.
+The runtime routes and native confirmation entry are tracked separately in the
+[hosted implementation roadmap](https://github.com/plystra/scoplen-docs/blob/main/17-implementation-roadmap.md#official-global-hosting).
 
 D-171 adds Organization-owned Shared vault creation and descriptors, two administrator
 recipient reads, and member and epoch messages bound to exact Memberships and reviewed Account
@@ -1329,6 +1332,11 @@ remaining K-4 message vectors are in `vectors/api-auth.json`, `vectors/auth-admi
 The shared loader is usable by both workstreams.
 
 ## Development
+
+`crates/scoplen-api/openapi/v1.yaml` is the authored HTTP contract. The repository generator
+emits checked-in TypeScript under `crates/scoplen-api/openapi/`. Console consumers sync
+`types.ts` and build private `@scoplen/browser` WASM from the same exact published
+source pin. [Browser build and provenance](crates/scoplen-browser/README.md)
 
 Rust 1.99.0 is pinned in `rust-toolchain.toml` and is the minimum supported version, aligned with
 the other implementation repositories. The Pageant dependency remains patched locally for its
