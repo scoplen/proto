@@ -8,6 +8,14 @@ under Apache-2.0.
 
 ## Status
 
+D-177 defines the native Console review and confirmation contract for an isolated hosted Team
+allocation. The `hosted_team_binding` module validates the dedicated `sph_` credential format,
+the fixed attempt expiry and exact receipt context. The optional `hosting:bind` browser scope
+applies to fresh families when the capability is enabled. Run
+`node scripts/generate-hosted-team-binding-vectors.mjs --check` to verify the independent wire
+vectors and parser seeds. Runtime credential rotation, native authorization, durable receipts
+and Console adoption have separate consumer acceptance.
+
 D-171 adds Organization-owned Shared vault creation and descriptors, two administrator
 recipient reads, and member and epoch messages bound to exact Memberships and reviewed Account
 key revisions. The shared codecs require the owning team and check recipient order, uniqueness

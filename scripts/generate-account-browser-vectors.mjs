@@ -111,6 +111,13 @@ for (const [method, path] of [["POST", governance], ["PATCH", governance], ["GET
   add(`operation-governance-denied-${vectors.length}`, "operation.reject", { method, path });
 }
 
+const hosted = "/api/v1/orgs/{org}/hosting/team-bindings/{attempt}";
+operation("GET", hosted, ["hosting:bind"], false, "omit");
+operation("POST", hosted + "/approve", ["hosting:bind"], true, "omit");
+for (const path of [hosted, "/api/v1/hosting/team-bindings", "/api/v1/hosting/team-bindings/{attempt}/redeem"]) {
+  add(`operation-hosting-denied-${vectors.length}`, "operation.reject", { method: "POST", path });
+}
+
 const output = `${JSON.stringify({ format: "scoplen-test-vectors", version: 1, vectors }, null, 2)}\n`;
 const outputs = [["vectors/account-browser.json", output]];
 for (const [kind, limit] of [["options.request", 256], ["options.response", 1024], ["login.request", 512], ["login.response", 8192], ["refresh.request", 256], ["refresh.response", 8192], ["logout.request", 256], ["logout.response", 256]]) {

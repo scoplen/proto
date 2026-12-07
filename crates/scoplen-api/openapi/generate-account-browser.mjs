@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { memberLinkBrowserOperations } from "./generate-member-link.mjs";
 import { deviceProofBrowserOperations } from "./generate-auth-device-proof.mjs";
 import { governanceBrowserOperations } from "./generate-auth-governance.mjs";
+import { hostedTeamBrowserOperations } from "./generate-hosted-team-binding.mjs";
 
 export const initialAccountBrowserScope = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
 
@@ -48,7 +49,7 @@ export function accountBrowserOperations() {
     ["GET", ""], ["POST", "/activations"], ["GET", "/activations/{attempt}"],
     ["DELETE", "/activations/{attempt}"], ["POST", "/activations/{attempt}/confirm"], ["POST", "/suspend"],
   ]) add(method, connection + suffix, ["auth-connection:manage"], suffix.endsWith("/confirm") || suffix === "/suspend");
-  return [...operations, ...memberLinkBrowserOperations(), ...deviceProofBrowserOperations(), ...governanceBrowserOperations()];
+  return [...operations, ...memberLinkBrowserOperations(), ...deviceProofBrowserOperations(), ...governanceBrowserOperations(), ...hostedTeamBrowserOperations()];
 }
 
 export function accountBrowserDefinitions() {
@@ -86,7 +87,7 @@ export function accountBrowserDefinitions() {
       description: `D-140 independent current Account/browser family, never a Device or Operator. Exact trusted Origin and one fresh bounded ES256 DPoP proof are required; ${logout ? "token-bound ath over the exact ab1_ credential" : "no ath and no Authorization"}. Reject query, If-Match, Idempotency-Key, redirects, BOM, compression except identity, unknown request fields and recursive duplicate names. JSON/UTF-8 only. Browser credentials=${credentials}. ${stem === "Refresh" ? "Exactly one ar1_ Account refresh cookie; reject mixed native/Operator credentials; no cookie/body fallback. Rotate once without widening scope or extending absolute family expiry." : "Ignore cookies for authentication and identity selection."} ${session ? "Only confirmed COMMIT discloses credentials; uncertain COMMIT is changed=true, retryable=false and returns no credentials/cookie. Never automatically replay." : logout ? "Confirmed-only true terminal result; already-revoked fresh-proof confirmation grants no general authorization. Unknown revocation permits explicit retained-token/fresh-proof retry while eligible; no cookie is read, set or cleared." : "Attempt purpose/JKT/origin is browser-bound; native/browser attempts never cross. Share native password admission debt and stable synthetic salt behavior."}`,
       "x-scoplen-request-max-bytes": requestLimit, "x-scoplen-response-max-bytes": responseLimit,
       "x-scoplen-problem-max-bytes": 4096, "x-scoplen-fetch-credentials": credentials,
-      ...(stem === "PasswordLogin" ? { "x-scoplen-initial-browser-scope": initialAccountBrowserScope } : {}),
+      ...(stem === "PasswordLogin" ? { "x-scoplen-initial-browser-scope": initialAccountBrowserScope, "x-scoplen-hosted-team-browser-scope": "hosting:bind" } : {}),
       ...(stem === "Refresh" ? { "x-scoplen-refresh-scope-ceiling": "original-family" } : {}),
       parameters: [{ name: "Origin", in: "header", required: true, schema: { type: "string", format: "uri", minLength: 1 } }],
       requestBody: { required: true, description: `At most ${requestLimit} complete encoded UTF-8 bytes including whitespace.`, content: { "application/json": { schema: ref(`AccountBrowser${stem}Request`) } } },

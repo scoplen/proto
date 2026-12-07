@@ -49,6 +49,8 @@ jobs:
           crates/scoplen-api/openapi/user-ca-krl.types.test.ts
       - name: Check Account browser vectors and parser bounds
         run: node scripts/generate-account-browser-vectors.mjs --check
+      - name: Check hosted Team binding vectors and parser seeds
+        run: node scripts/generate-hosted-team-binding-vectors.mjs --check
       - name: Check Organization draft contracts and independent vectors
         run: |
           node scripts/generate-auth-connection-draft-vectors.mjs --check

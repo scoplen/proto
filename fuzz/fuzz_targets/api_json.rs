@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #![no_main]
 
+use std::sync::LazyLock;
+
 use libfuzzer_sys::fuzz_target;
 use scoplen_api::ProblemDetails;
 use scoplen_api::access_request::{
@@ -41,6 +43,10 @@ use scoplen_api::group_policy::{
     GroupCreateRequest, GroupPage, GroupReplaceRequest, GroupResource, PolicyCreateRequest,
     PolicyPage, PolicyReplaceRequest, PolicyResource, SimpleRuleInput,
 };
+use scoplen_api::hosted_team_binding::{
+    HostedTeamBindingAttempt, HostedTeamBindingContext, HostedTeamBindingReceipt,
+    HostedTeamBindingStart,
+};
 use scoplen_api::inventory::{
     InventoryCreateRequest, InventoryFields, InventoryPage, InventoryReplaceRequest,
     InventoryResource, InventoryType,
@@ -66,6 +72,14 @@ use scoplen_api::team::{
     TeamMemberUpdateRequest,
 };
 use scoplen_api::user_ca::{UserCaCreateRequest, UserCaPage, UserCaResource};
+
+static HOSTED_TEAM_CONTEXT: LazyLock<HostedTeamBindingContext> = LazyLock::new(|| {
+    HostedTeamBindingAttempt::from_json(include_bytes!(
+        "../corpus/api_json/seed-hosted-team-attempt-v1"
+    ))
+    .expect("hosted Team attempt seed decodes")
+    .context
+});
 
 macro_rules! round_trip {
     ($message:ty, $input:expr) => {
@@ -138,6 +152,15 @@ fuzz_target!(|bytes: &[u8]| {
     round_trip!(UserCaResource, bytes);
     round_trip!(UserCaPage, bytes);
     round_trip!(OrganizationCreateRequest, bytes);
+    round_trip!(HostedTeamBindingStart, bytes);
+    round_trip!(HostedTeamBindingAttempt, bytes);
+    if let Ok(receipt) = HostedTeamBindingReceipt::from_json(bytes, &HOSTED_TEAM_CONTEXT) {
+        let encoded = receipt.to_json().expect("validated hosted Team receipt encodes");
+        assert_eq!(
+            HostedTeamBindingReceipt::from_json(&encoded, &HOSTED_TEAM_CONTEXT),
+            Ok(receipt)
+        );
+    }
     round_trip!(DraftCreate, bytes);
     let draft_org = "0191d3e0-8000-7000-8000-000000000001".parse().unwrap();
     let draft_tag = Some("\"0191d3e0-8000-7000-8000-000000000002\"");

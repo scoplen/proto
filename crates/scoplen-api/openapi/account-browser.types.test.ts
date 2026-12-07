@@ -2,9 +2,12 @@
 import type {
   AccountBrowserPasswordLoginResponse,
   AccountBrowserRefreshResponse,
+  HostedTeamBindingAttempt,
+  HostedTeamBindingReceipt,
   OrganizationAuthGovernanceEnable,
   OrganizationAuthGovernanceSetting,
 } from "./index";
+import { hostedTeamBindingConsolePath } from "./index";
 
 declare const refresh: AccountBrowserRefreshResponse;
 declare const login: AccountBrowserPasswordLoginResponse;
@@ -58,7 +61,18 @@ const staleInstallation: OrganizationAuthGovernanceSetting = {
   connection_revision: null, application_id: null, installation_id: "ins_fixture",
 };
 
+declare const hostedAttempt: HostedTeamBindingAttempt;
+declare const hostedReceipt: HostedTeamBindingReceipt;
+const hostingEntry: "/bind-team" = hostedTeamBindingConsolePath;
+const bindingStatus: "pending" | "approved" | "redeemed" = hostedAttempt.status;
+const selectedOrganization: string = hostedReceipt.organization_id;
+// @ts-expect-error The credential does not cross into the browser-visible receipt.
+const hostingCredential = hostedReceipt.service_credential;
+// @ts-expect-error An unredeemed attempt does not assert an Organization.
+const pendingOrganization = hostedAttempt.organization_id;
+
 void [access, scheme, accessSeconds, familySeconds, initialFamilySeconds, extension,
   nativeRefresh, admission, bootstrap, session, missingScheme, missingLifetime,
   nativeSession, admissionSession, bearerSession, shortLogin, submittedKey,
-  returnedKey, staleInstallation];
+  returnedKey, staleInstallation, hostingEntry, bindingStatus, selectedOrganization,
+  hostingCredential, pendingOrganization];

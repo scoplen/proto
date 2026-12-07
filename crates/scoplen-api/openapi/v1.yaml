@@ -14987,6 +14987,7 @@
         "x-scoplen-problem-max-bytes": 4096,
         "x-scoplen-fetch-credentials": "same-origin",
         "x-scoplen-initial-browser-scope": "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage",
+        "x-scoplen-hosted-team-browser-scope": "hosting:bind",
         "parameters": [
           {
             "name": "Origin",
@@ -19968,6 +19969,535 @@
         },
         "x-scoplen-original-password-max-age-seconds": 300
       }
+    },
+    "/hosting/team-bindings": {
+      "post": {
+        "operationId": "startHostedTeamBinding",
+        "description": "Reject query strings, cookies, conditional headers, duplicate inputs and Idempotency-Key. Start a bounded attempt for the credential's allocation. An authorized exact retry returns the original attempt without extending its expiry.",
+        "parameters": [],
+        "security": [
+          {
+            "hostedTeamServiceAccess": []
+          }
+        ],
+        "x-scoplen-request-max-bytes": 1024,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostedTeamBindingStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Exact original attempt and fixed expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedTeamBindingAttempt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/OrganizationInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/OrganizationAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/OrganizationDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/OrganizationConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/GrantBodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/OrganizationContentType"
+          },
+          "429": {
+            "$ref": "#/components/responses/GroupPolicyRateLimited"
+          },
+          "503": {
+            "description": "Confirmed rollback or uncertain commit. Recover using the same authorized attempt before expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OrganizationStorageUnavailableProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OrganizationCommitOutcomeUnknownProblem"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hosting/team-bindings/{attempt}/redeem": {
+      "post": {
+        "operationId": "redeemHostedTeamBinding",
+        "description": "Reject query strings, cookies, conditional headers, duplicate inputs and Idempotency-Key. Verify the approving Owner and native authority again. Return the exact receipt or the pending attempt. Send no body or Content-Type.",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "attempt",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "hostedTeamServiceAccess": []
+          }
+        ],
+        "x-scoplen-request-max-bytes": 0,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "responses": {
+          "200": {
+            "description": "Original credential-free committed receipt.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedTeamBindingReceipt"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Exact original attempt and fixed expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedTeamBindingAttempt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/OrganizationInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/OrganizationAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/OrganizationDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/OrganizationConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/GroupPolicyRateLimited"
+          },
+          "503": {
+            "description": "Confirmed rollback or uncertain commit. Recover using the same authorized attempt before expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OrganizationStorageUnavailableProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OrganizationCommitOutcomeUnknownProblem"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{org}/hosting/team-bindings/{attempt}": {
+      "get": {
+        "operationId": "readHostedTeamBinding",
+        "description": "Reject query strings, cookies, conditional headers, duplicate inputs and Idempotency-Key. Review the exact Team allocation as a current native Owner. Send no body or Content-Type. Validate Origin if supplied.",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "attempt",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "description": "Exact trusted native Console origin."
+            }
+          }
+        ],
+        "security": [
+          {
+            "accountBrowserAccess": [],
+            "dpopProof": []
+          }
+        ],
+        "x-scoplen-required-browser-scope": "hosting:bind",
+        "x-scoplen-fetch-credentials": "omit",
+        "x-scoplen-cedar-action": "manage_organization",
+        "x-scoplen-required-membership-roles-any": [
+          "owner"
+        ],
+        "x-scoplen-request-max-bytes": 0,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "responses": {
+          "200": {
+            "description": "Exact original attempt and fixed expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedTeamBindingAttempt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/OrganizationInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/OrganizationAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/OrganizationDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/GroupPolicyRateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/OrganizationStorageUnavailable"
+          }
+        }
+      }
+    },
+    "/orgs/{org}/hosting/team-bindings/{attempt}/approve": {
+      "post": {
+        "operationId": "approveHostedTeamBinding",
+        "description": "Reject query strings, cookies, conditional headers, duplicate inputs and Idempotency-Key. Confirm this Organization in the current native family after recent password authentication. Send no body or Content-Type.",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "attempt",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "description": "Exact trusted native Console origin."
+            }
+          }
+        ],
+        "security": [
+          {
+            "accountBrowserAccess": [],
+            "dpopProof": []
+          }
+        ],
+        "x-scoplen-required-browser-scope": "hosting:bind",
+        "x-scoplen-fetch-credentials": "omit",
+        "x-scoplen-cedar-action": "manage_organization",
+        "x-scoplen-required-membership-roles-any": [
+          "owner"
+        ],
+        "x-scoplen-original-password-max-age-seconds": 300,
+        "x-scoplen-request-max-bytes": 0,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "responses": {
+          "200": {
+            "description": "Exact original attempt and fixed expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedTeamBindingAttempt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/OrganizationInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/OrganizationAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/OrganizationDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/OrganizationNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/OrganizationConflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/GroupPolicyRateLimited"
+          },
+          "503": {
+            "description": "Confirmed rollback or uncertain commit. Recover using the same authorized attempt before expiry.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              },
+              "X-Request-ID": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OrganizationStorageUnavailableProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OrganizationCommitOutcomeUnknownProblem"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19987,6 +20517,12 @@
         "in": "header",
         "name": "Authorization",
         "description": "Exactly DPoP ab1_<canonical base64url of 32 random bytes>. Lexical parsing grants no identity; check current digest/family/Account/generation/JKT/origin/scope. Never accept Device/Operator JWTs."
+      },
+      "hostedTeamServiceAccess": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sph_",
+        "description": "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to one provisioned allocation and trusted runtime origin."
       }
     },
     "parameters": {
@@ -31942,6 +32478,141 @@
           }
         ],
         "x-scoplen-max-bytes": 4096
+      },
+      "HostedTeamBindingStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "cloud_account_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "cloud_account_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          }
+        },
+        "x-scoplen-max-bytes": 1024
+      },
+      "HostedTeamBindingAttempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "cloud_origin",
+          "deployment_origin",
+          "allocation_id",
+          "cloud_account_id",
+          "status",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "cloud_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$"
+          },
+          "deployment_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$"
+          },
+          "allocation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "cloud_account_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "redeemed"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$"
+          }
+        },
+        "x-scoplen-max-bytes": 4096
+      },
+      "HostedTeamBindingReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "cloud_origin",
+          "deployment_origin",
+          "allocation_id",
+          "cloud_account_id",
+          "organization_id",
+          "redeemed_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "cloud_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$"
+          },
+          "deployment_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$"
+          },
+          "allocation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "cloud_account_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "redeemed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$"
+          }
+        },
+        "x-scoplen-max-bytes": 4096
       }
     }
   },
@@ -32667,6 +33338,22 @@
         "auth-governance:manage"
       ],
       "writerReceipt": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orgs/{org}/hosting/team-bindings/{attempt}",
+      "scopes": [
+        "hosting:bind"
+      ],
+      "writerReceipt": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orgs/{org}/hosting/team-bindings/{attempt}/approve",
+      "scopes": [
+        "hosting:bind"
+      ],
+      "writerReceipt": true
     }
   ]
 }

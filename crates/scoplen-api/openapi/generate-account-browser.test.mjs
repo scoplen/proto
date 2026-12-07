@@ -4,14 +4,15 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { accountBrowserDefinitions, generateAccountBrowserTypes, initialAccountBrowserScope } from "./generate-account-browser.mjs";
 import { generateGovernanceTypes } from "./generate-auth-governance.mjs";
+import { generateHostedTeamBindingTypes } from "./generate-hosted-team-binding.mjs";
 
 const authored = JSON.parse(await readFile(new URL("v1.yaml", import.meta.url), "utf8"));
 
 test("D-140 exact four endpoints reuse shared shapes and independent principal", async () => {
   const expected = accountBrowserDefinitions();
   assert.equal(Object.keys(expected.paths).length, 4);
-  assert.equal(expected.operations.length, 90);
-  assert.equal(new Set(expected.operations.map(({ method, path }) => `${method} ${path}`)).size, 90);
+  assert.equal(expected.operations.length, 92);
+  assert.equal(new Set(expected.operations.map(({ method, path }) => `${method} ${path}`)).size, 92);
   const types = generateAccountBrowserTypes(authored);
   assert.match(types, /AccountBrowserPasswordLoginRequest = AccountPasswordLoginRequest/);
   assert.match(types, /AccountBrowserLogoutResponse = OperatorLogoutResponse/);
@@ -25,7 +26,7 @@ test("D-140 exact four endpoints reuse shared shapes and independent principal",
   assert.equal(refresh["x-scoplen-initial-browser-scope"], undefined);
   assert.equal(refresh["x-scoplen-refresh-scope-ceiling"], "original-family");
   for (const kind of ["trust-records", "gateway-networks", "certificate-authorities", "certificates", "/sync/", "/admin/", "/accounts/me/devices"]) assert.ok(expected.operations.every(operation => !operation.path.includes(kind)));
-  assert.equal(expected.operations.filter(operation => operation.writerReceipt).length, 17);
+  assert.equal(expected.operations.filter(operation => operation.writerReceipt).length, 18);
 });
 
 test("D-155 adds exactly five existing Snippet routes with unchanged inventory scopes", () => {
@@ -74,5 +75,29 @@ test("D-140 generator rejects byte limits, profile, cookie, scopes and writer dr
   ]) {
     const copy = structuredClone(authored); mutate(copy);
     assert.throws(() => generateAccountBrowserTypes(copy), /D-140/);
+  }
+});
+
+test("D-177 keeps hosted service and native Owner operations separate", () => {
+  const service = "/hosting/team-bindings";
+  const review = "/orgs/{org}/hosting/team-bindings/{attempt}";
+  assert.deepEqual(authored.paths[service].post.security, [{ hostedTeamServiceAccess: [] }]);
+  assert.deepEqual(authored.paths[review + "/approve"].post.security, [{ accountBrowserAccess: [], dpopProof: [] }]);
+  assert.equal(authored.paths[review + "/approve"].post["x-scoplen-original-password-max-age-seconds"], 300);
+  const uncertain = authored.paths[service + "/{attempt}/redeem"].post.responses["503"].content["application/problem+json"].schema.oneOf[1].$ref;
+  assert.equal(uncertain, "#/components/schemas/OrganizationCommitOutcomeUnknownProblem");
+  assert.equal(authored.components.schemas.OrganizationCommitOutcomeUnknownProblem.allOf[1].properties.retryable.const, true);
+  assert.equal(authored.paths["/auth/accounts/browser/password/login"].post["x-scoplen-hosted-team-browser-scope"], "hosting:bind");
+  assert.ok(!initialAccountBrowserScope.includes("hosting:bind"));
+  assert.match(generateHostedTeamBindingTypes(authored), /interface HostedTeamBindingReceipt/);
+  for (const mutate of [
+    d => { d.paths[service].post.security = [{ accountBrowserAccess: [], dpopProof: [] }]; },
+    d => { delete d.paths[review + "/approve"].post["x-scoplen-original-password-max-age-seconds"]; },
+    d => { d.components.schemas.HostedTeamBindingReceipt.additionalProperties = true; },
+    d => { d.security = [{ hostedTeamServiceAccess: [] }]; },
+    d => { d.paths["/orgs/{org}/members"].get.security.push({ hostedTeamServiceAccess: [] }); },
+  ]) {
+    const copy = structuredClone(authored); mutate(copy);
+    assert.throws(() => generateHostedTeamBindingTypes(copy), /D-177/);
   }
 });

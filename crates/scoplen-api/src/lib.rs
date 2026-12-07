@@ -29,6 +29,7 @@ pub mod gateway;
 pub mod gateway_ticket;
 pub mod grant;
 pub mod group_policy;
+pub mod hosted_team_binding;
 #[cfg(feature = "internal-grpc")]
 pub mod internal_grpc;
 pub mod inventory;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent D-140 router-owned browser permissions; unmapped operations fail closed.
 
+use std::borrow::Cow;
+
 use scoplen_model::validate_uuid_v7;
 use uuid::Uuid;
 
@@ -8,6 +10,18 @@ use super::{AccountBrowserCodecError, AccountBrowserFetchCredentials};
 
 /// Exact initial browser ceiling in byte order; never current membership or Cedar authority.
 pub const INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE: &str = "access-requests:decide access-requests:read access-requests:write account:read audit:read auth-connection:manage auth-drafts:manage auth-governance:manage auth-links:self auth-links:withdraw auth-proof:establish auth-test:run inventory:read inventory:write orgs:create orgs:read orgs:write policies:read policies:write teams:join teams:manage";
+
+/// Initial ceiling for a new family. Refresh retains its previously granted ceiling.
+#[must_use]
+pub fn initial_account_browser_access_scope(
+    hosted_team_binding_enabled: bool,
+) -> Cow<'static, str> {
+    if hosted_team_binding_enabled {
+        Cow::Owned(AccountBrowserAccessScope::ALL.map(AccountBrowserAccessScope::as_str).join(" "))
+    } else {
+        Cow::Borrowed(INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE)
+    }
+}
 
 /// Registered coarse browser permissions, independent of Device/Operator registries.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,6 +50,8 @@ pub enum AccountBrowserAccessScope {
     AuthProofEstablish,
     /// Run a draft login test and read its status in the original browser family.
     AuthTestRun,
+    /// Review and confirm a hosted Team Organization association.
+    HostingBind,
     /// Exact `inventory:read` browser permission.
     InventoryRead,
     /// Exact `inventory:write` browser permission.
@@ -58,7 +74,7 @@ pub enum AccountBrowserAccessScope {
 
 impl AccountBrowserAccessScope {
     /// Every scope in canonical byte order.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::AccessRequestsDecide,
         Self::AccessRequestsRead,
         Self::AccessRequestsWrite,
@@ -71,6 +87,7 @@ impl AccountBrowserAccessScope {
         Self::AuthLinksWithdraw,
         Self::AuthProofEstablish,
         Self::AuthTestRun,
+        Self::HostingBind,
         Self::InventoryRead,
         Self::InventoryWrite,
         Self::OrganizationCreate,
@@ -97,6 +114,7 @@ impl AccountBrowserAccessScope {
             Self::AuthLinksWithdraw => "auth-links:withdraw",
             Self::AuthProofEstablish => "auth-proof:establish",
             Self::AuthTestRun => "auth-test:run",
+            Self::HostingBind => "hosting:bind",
             Self::InventoryRead => "inventory:read",
             Self::InventoryWrite => "inventory:write",
             Self::OrganizationCreate => "orgs:create",
@@ -193,6 +211,10 @@ pub enum AccountBrowserAccessOperation {
     AuthDraftTestStart,
     /// Read an attempt in its original browser family.
     AuthDraftTestRead,
+    /// Review one hosted Team binding attempt under the selected Organization.
+    HostedTeamBindingRead,
+    /// Confirm an Organization after live native Owner authorization.
+    HostedTeamBindingApprove,
     /// `POST /api/v1/orgs`.
     OrganizationCreate,
     /// `GET /api/v1/orgs`.
@@ -318,7 +340,7 @@ pub enum AccountBrowserAccessRequirement {
 
 impl AccountBrowserAccessOperation {
     /// Every operation in this finite browser registry.
-    pub const ALL: [Self; 91] = [
+    pub const ALL: [Self; 93] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -354,6 +376,8 @@ impl AccountBrowserAccessOperation {
         Self::AuthDraftCancel,
         Self::AuthDraftTestStart,
         Self::AuthDraftTestRead,
+        Self::HostedTeamBindingRead,
+        Self::HostedTeamBindingApprove,
         Self::OrganizationCreate,
         Self::OrganizationList,
         Self::OrganizationRead,
@@ -452,6 +476,9 @@ impl AccountBrowserAccessOperation {
                 AnyScope(&[Scope::AuthDraftsManage])
             }
             Self::AuthDraftTestStart | Self::AuthDraftTestRead => AnyScope(&[Scope::AuthTestRun]),
+            Self::HostedTeamBindingRead | Self::HostedTeamBindingApprove => {
+                AnyScope(&[Scope::HostingBind])
+            }
             Self::OrganizationCreate => AnyScope(&[Scope::OrganizationCreate]),
             Self::OrganizationList | Self::OrganizationRead => AnyScope(&[Scope::OrganizationRead]),
             Self::OrganizationUpdate => AnyScope(&[Scope::OrganizationWrite]),
@@ -518,6 +545,7 @@ impl AccountBrowserAccessOperation {
             | Self::AccessRequestRead
             | Self::AuthDraftRead
             | Self::AuthDraftTestRead
+            | Self::HostedTeamBindingRead
             | Self::AuthConnectionRead
             | Self::AuthGovernanceRead
             | Self::AuthActivationRead
@@ -557,6 +585,7 @@ impl AccountBrowserAccessOperation {
             | Self::AccessRequestCancel
             | Self::AuthDraftCreate
             | Self::AuthDraftTestStart
+            | Self::HostedTeamBindingApprove
             | Self::AuthActivationStart
             | Self::AuthActivationConfirm
             | Self::AuthConnectionSuspend
@@ -651,6 +680,10 @@ impl AccountBrowserAccessOperation {
             Self::AuthDraftTestStart => "/api/v1/orgs/{org}/auth-connection-draft/test-login",
             Self::AuthDraftTestRead => {
                 "/api/v1/orgs/{org}/auth-connection-draft/test-login/{attempt}"
+            }
+            Self::HostedTeamBindingRead => "/api/v1/orgs/{org}/hosting/team-bindings/{attempt}",
+            Self::HostedTeamBindingApprove => {
+                "/api/v1/orgs/{org}/hosting/team-bindings/{attempt}/approve"
             }
             Self::AuditEventList => "/api/v1/orgs/{org}/audit-events",
             Self::AuditRangeVerify => "/api/v1/orgs/{org}/audit-events/verify",
@@ -748,6 +781,7 @@ impl AccountBrowserAccessOperation {
                 | Self::AuthActivationConfirm
                 | Self::AuthConnectionSuspend
                 | Self::AuthLinkConfirm
+                | Self::HostedTeamBindingApprove
                 | Self::InventoryImportCreate
                 | Self::InventoryHostCreate
                 | Self::InventoryHostGroupCreate

@@ -148,8 +148,8 @@ fn snippet_browser_operations_reuse_inventory_scopes_and_preserve_device_routes(
     use AccountBrowserAccessScope as Scope;
     use DeviceAccessOperation as Device;
 
-    assert_eq!(Browser::ALL.len(), 91);
-    assert_eq!(Scope::ALL.len(), 21);
+    assert_eq!(Browser::ALL.len(), 93);
+    assert_eq!(Scope::ALL.len(), 22);
     let collection = "/api/v1/orgs/{org}/snippets";
     let item = "/api/v1/orgs/{org}/snippets/{id}";
     for (browser, device, method, path, scope, receipt) in [
@@ -268,8 +268,13 @@ fn complete_encoded_bounds_apply_before_reused_parsers() {
 #[test]
 fn profiles_are_separate_and_secrets_are_redacted() {
     assert_eq!(
-        AccountBrowserAccessScope::ALL.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "),
+        initial_account_browser_access_scope(true),
         INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE
+            .replace("auth-test:run ", "auth-test:run hosting:bind ")
+    );
+    assert_eq!(initial_account_browser_access_scope(false), INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE);
+    assert!(
+        !AccountBrowserAccessScope::HostingBind.is_present_in(INITIAL_ACCOUNT_BROWSER_ACCESS_SCOPE)
     );
     for forbidden in [
         "ca:read",

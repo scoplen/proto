@@ -19,6 +19,7 @@ import { generateAuthConnectionTypes } from "./generate-auth-connection.mjs";
 import { generateMemberLinkTypes } from "./generate-member-link.mjs";
 import { generateDeviceProofTypes } from "./generate-auth-device-proof.mjs";
 import { generateGovernanceTypes } from "./generate-auth-governance.mjs";
+import { generateHostedTeamBindingTypes } from "./generate-hosted-team-binding.mjs";
 import { generateAccessRequestTypes } from "./generate-access-requests.mjs";
 
 const root = new URL(".", import.meta.url);
@@ -648,7 +649,7 @@ const linkFinish = completeConnectionTypes.indexOf(linkEnd, linkBegin + linkStar
 if (linkBegin < 0 || linkFinish < 0) throw new Error("types.ts lacks OrganizationMemberLink markers");
 const completeTypes = completeConnectionTypes.slice(0, linkBegin + linkStart.length) +
   generateMemberLinkTypes(document) + generateDeviceProofTypes(document) +
-  generateGovernanceTypes(document) + completeConnectionTypes.slice(linkFinish);
+  generateGovernanceTypes(document) + generateHostedTeamBindingTypes(document) + completeConnectionTypes.slice(linkFinish);
 const outputs = [[new URL("generated-paths.ts", root), generatedPaths], [typesUrl, completeTypes]];
 if (process.argv.includes("--check")) {
   for (const [url, expected] of outputs) {

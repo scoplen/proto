@@ -1303,6 +1303,36 @@
       "kind": "account.browser.operation.reject",
       "input": "{\"method\":\"GET\",\"path\":\"/api/v1/orgs/{id}/auth-governance\"}",
       "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-217-v1",
+      "kind": "account.browser.operation",
+      "input": "{\"method\":\"GET\",\"path\":\"/api/v1/orgs/{org}/hosting/team-bindings/{attempt}\"}",
+      "expected": "{\"scopes\":[\"hosting:bind\"],\"writerReceipt\":false,\"fetchCredentials\":\"omit\"}"
+    },
+    {
+      "id": "account-browser-operation-218-v1",
+      "kind": "account.browser.operation",
+      "input": "{\"method\":\"POST\",\"path\":\"/api/v1/orgs/{org}/hosting/team-bindings/{attempt}/approve\"}",
+      "expected": "{\"scopes\":[\"hosting:bind\"],\"writerReceipt\":true,\"fetchCredentials\":\"omit\"}"
+    },
+    {
+      "id": "account-browser-operation-hosting-denied-219-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"POST\",\"path\":\"/api/v1/orgs/{org}/hosting/team-bindings/{attempt}\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-hosting-denied-220-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"POST\",\"path\":\"/api/v1/hosting/team-bindings\"}",
+      "expected": "rejected"
+    },
+    {
+      "id": "account-browser-operation-hosting-denied-221-v1",
+      "kind": "account.browser.operation.reject",
+      "input": "{\"method\":\"POST\",\"path\":\"/api/v1/hosting/team-bindings/{attempt}/redeem\"}",
+      "expected": "rejected"
     }
   ]
 }

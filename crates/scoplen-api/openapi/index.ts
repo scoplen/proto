@@ -193,6 +193,10 @@ export type {
   OrganizationDeviceProofStarted,
   OrganizationAuthGovernanceEnable,
   OrganizationAuthGovernanceSetting,
+  HostedTeamBindingStart,
+  HostedTeamBindingContext,
+  HostedTeamBindingAttempt,
+  HostedTeamBindingReceipt,
   DraftLoginCredentials,
   DraftLoginAttempt,
   DraftLoginStarted,
@@ -233,4 +237,5 @@ export type {
   AuthStorageFailureProblem,
 } from "./types";
 export { initialAccountBrowserScope, accountBrowserOperations } from "./types";
+export { hostedTeamBindingConsolePath } from "./types";
 export * from "./proto";
