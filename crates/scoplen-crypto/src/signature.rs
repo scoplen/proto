@@ -6,8 +6,7 @@
 use std::fmt;
 
 use ed25519_dalek::{
-    Signature as Ed25519Signature, Signer as _, SigningKey as DalekSigningKey, Verifier as _,
-    VerifyingKey as DalekVerifyingKey,
+    Signature as Ed25519Signature, SigningKey as DalekSigningKey, VerifyingKey as DalekVerifyingKey,
 };
 use p256::ecdsa::{
     Signature as P256Signature, SigningKey as P256DalekSigningKey,
