@@ -204,10 +204,13 @@ with no atomic combined restore.
 strictly decodes the username before keyed private admission, then reuses the existing current
 salt/synthetic-salt and one-use attempt transaction. Existing, unknown, inactive and retired
 usernames share the same shape and quotas; neither issuance entry clears failure streaks.
-Registration, password login, Device admission and password change still require caller admission
-through their original low-level reference APIs. These entries supply no native HTTP or production
-authentication integration.
-Production retention, migration and operator warning delivery remain consumer work.
+`password_login_with_admission` charges the source before reading the zeroizing body and uses only
+the stored attempt to select its username bucket. Current password verification establishes the
+Account bucket. An expired attempt cannot produce a capability or clear a cooldown. A confirmed
+admission rejection preserves the original attempt while retaining earlier charges.
+Registration, Device admission and password change still require caller admission through their
+original low-level reference APIs. Production authentication, durable recovery, retention,
+migration and operator warning delivery remain consumer work.
 The codecs check complete body/decoded bounds, canonical values, public K-2/K-4 signatures,
 complete recipient equality, retained Personal epochs and exact historical confirmation binding.
 Native request metadata rejects session/cookie/header alternatives; response readers enforce

@@ -25,7 +25,8 @@ use crate::account_admission::{
     MAX_ACCOUNT_ENTRY_PROBLEM_BYTES,
 };
 use crate::account_rate_reference::{
-    ReferenceAccountRateError, ReferenceAccountRatePeer, ReferenceAccountRateSubject,
+    ReferenceAccountRateError, ReferenceAccountRateOutcome, ReferenceAccountRatePeer,
+    ReferenceAccountRateRequest, ReferenceAccountRateSubject,
 };
 
 const MAX_ATTEMPTS: usize = 16_384;
@@ -174,6 +175,17 @@ pub enum ReferencePasswordOptionsAdmissionError {
     /// Body collection, strict decoding or the original password-options transaction failed.
     #[error(transparent)]
     Options(#[from] ReferencePasswordError),
+}
+
+/// Admission or existing password-login failure at the connected reference entry.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
+pub enum ReferencePasswordLoginAdmissionError {
+    /// Source, private or verified Account admission or its outcome could not be committed.
+    #[error(transparent)]
+    Admission(#[from] ReferenceAccountRateError),
+    /// Body collection, strict decoding or the password-login transaction failed.
+    #[error(transparent)]
+    Login(#[from] ReferencePasswordError),
 }
 
 /// Fixed counters for owned fixture inspection, without any identity or credential value.
@@ -383,9 +395,42 @@ impl ReferenceAccountRegistrationPeer {
     pub fn password_login(
         &self,
         body: SecretVec,
-        mut clock: impl FnMut() -> u64,
+        clock: impl FnMut() -> u64,
     ) -> Result<AccountPasswordLoginResponse, ReferencePasswordError> {
-        let request = AccountPasswordLoginRequest::from_json(body.as_bytes())?;
+        self.password_login_inner(body, None, clock).map_err(|error| match error {
+            ReferencePasswordLoginAdmissionError::Login(error) => error,
+            ReferencePasswordLoginAdmissionError::Admission(_) => {
+                ReferencePasswordError::StorageUnavailable
+            }
+        })
+    }
+
+    /// Admit the actual source before collecting the zeroizing body, then only the stored
+    /// attempt username and the Account established by current password verification.
+    ///
+    /// Rate and password checkpoints are separate fixtures without atomic combined restoration.
+    /// # Errors
+    /// Returns an existing admission, body or password-login failure without a capability.
+    pub fn password_login_with_admission(
+        &self,
+        rates: &ReferenceAccountRatePeer,
+        actual_peer: IpAddr,
+        load_body: impl FnOnce() -> Result<SecretVec, ReferencePasswordError>,
+        mut clock: impl FnMut() -> u64,
+    ) -> Result<AccountPasswordLoginResponse, ReferencePasswordLoginAdmissionError> {
+        let admission =
+            rates.begin(AccountEntryOperation::PasswordLogin, actual_peer, &mut clock)?;
+        self.password_login_inner(load_body()?, Some(admission), clock)
+    }
+
+    fn password_login_inner(
+        &self,
+        body: SecretVec,
+        mut admission: Option<ReferenceAccountRateRequest>,
+        mut clock: impl FnMut() -> u64,
+    ) -> Result<AccountPasswordLoginResponse, ReferencePasswordLoginAdmissionError> {
+        let request = AccountPasswordLoginRequest::from_json(body.as_bytes())
+            .map_err(ReferencePasswordError::from)?;
         drop(body);
         let id = account_capability_digest(request.attempt_id.as_bytes());
         let presented = SecretVec::new(request.auth_secret.as_ref().to_vec());
@@ -393,23 +438,31 @@ impl ReferenceAccountRegistrationPeer {
         let mut state = self.lock().map_err(|_| ReferencePasswordError::StorageUnavailable)?;
         let now = state.observe_time(clock());
         if state.maintenance {
-            return Err(ReferencePasswordError::StorageUnavailable);
+            return Err(ReferencePasswordError::StorageUnavailable.into());
         }
         state.password.retire(now)?;
         let denial = ReferencePasswordError::AuthenticationRequired;
         let attempt = state.password.attempts.get(&id).filter(|a| a.expires_at_ms > now).cloned();
+        if let Some(admission) = admission.as_mut() {
+            admission.admit_private(
+                ReferenceAccountRateSubject::PasswordAttempt(attempt.as_ref()),
+                &mut clock,
+            )?;
+        }
         let Some(attempt) = attempt else {
             drop(presented);
-            return deny_login(&mut state, None, denial);
+            return reject_login(&mut state, None, denial, admission, clock);
         };
-        let Some(account_id) = authenticate(&state, &attempt, presented)? else {
-            return deny_login(&mut state, Some(id), denial);
+        let verified = authenticate(&state, &attempt, presented)?;
+        if let Some(admission) = admission.as_mut() {
+            admission.verify_account(|| verified, &mut clock)?;
+        }
+        let Some(account_id) = verified else {
+            return reject_login(&mut state, Some((id, &attempt)), denial, admission, clock);
         };
         let snapshot = match current_snapshot(&state, account_id) {
             Err(conflict @ ReferencePasswordError::AdmissionConflict) => {
-                let now = state.observe_time(clock());
-                let error = if attempt.expires_at_ms > now { conflict } else { denial };
-                return deny_login(&mut state, Some(id), error);
+                return reject_login(&mut state, Some((id, &attempt)), conflict, admission, clock);
             }
             result => result?,
         };
@@ -420,11 +473,11 @@ impl ReferenceAccountRegistrationPeer {
                 .get(&account_id)
                 .is_some_and(|ids| ids.len() >= MAX_ACCOUNT_CAPABILITIES)
         {
-            return Err(ReferencePasswordError::RateLimited);
+            return Err(ReferencePasswordError::RateLimited.into());
         }
         let created = state.observe_time(clock());
         if attempt.expires_at_ms <= created {
-            return deny_login(&mut state, Some(id), denial);
+            return reject_login(&mut state, Some((id, &attempt)), denial, admission, clock);
         }
         let response = AccountPasswordLoginResponse {
             admission_token: random_key()
@@ -438,14 +491,7 @@ impl ReferenceAccountRegistrationPeer {
             response.to_json().map_err(|_| ReferencePasswordError::StorageUnavailable)?,
         );
         drop(encoded);
-        let committed = state.observe_time(clock());
-        if attempt.expires_at_ms <= committed {
-            return deny_login(&mut state, Some(id), denial);
-        }
-        if response.expires_at_ms <= committed {
-            return Err(ReferencePasswordError::StorageUnavailable);
-        }
-        commit_login(&mut state, id, account_id, response)
+        commit_login(&mut state, id, &attempt, account_id, response, admission, clock)
     }
 
     /// Inspect content-free password state and audit counters in an owned fixture.
@@ -602,13 +648,34 @@ fn transient_result(fault: Option<Fault>) -> Result<(), ReferencePasswordError> 
 fn commit_login(
     state: &mut State,
     attempt_id: [u8; 32],
+    attempt: &ReferencePasswordAttempt,
     account_id: Uuid,
     response: AccountPasswordLoginResponse,
-) -> Result<AccountPasswordLoginResponse, ReferencePasswordError> {
+    admission: Option<ReferenceAccountRateRequest>,
+    clock: impl FnOnce() -> u64,
+) -> Result<AccountPasswordLoginResponse, ReferencePasswordLoginAdmissionError> {
     let digest = account_capability_digest(response.admission_token.as_bytes());
-    if state.password.capabilities.contains_key(&digest) {
-        return Err(ReferencePasswordError::StorageUnavailable);
+    let mut check = |now| {
+        let committed = state.observe_time(now);
+        let result = if attempt.expires_at_ms <= committed {
+            Err(ReferencePasswordError::AuthenticationRequired)
+        } else if response.expires_at_ms <= committed
+            || state.password.capabilities.contains_key(&digest)
+        {
+            Err(ReferencePasswordError::StorageUnavailable)
+        } else {
+            Ok(())
+        };
+        (login_rate_outcome(state, result), result)
+    };
+    let ready = match admission {
+        Some(admission) => admission.finish_with(clock, check)?,
+        None => check(clock()).1,
+    };
+    if let Err(denial @ ReferencePasswordError::AuthenticationRequired) = ready {
+        return deny_login(state, Some(attempt_id), denial).map_err(Into::into);
     }
+    ready?;
     let capability = ReferenceAdmissionCapability {
         account_id,
         credential_generation: state.accounts[&account_id].credential.generation,
@@ -617,8 +684,8 @@ fn commit_login(
         spent: false,
     };
     let fault = state.fault.take();
-    if matches!(fault, Some(Fault::BeforeCommit | Fault::Audit | Fault::UnknownRollback)) {
-        return Err(ReferencePasswordError::StorageUnavailable);
+    if login_rollback(fault) {
+        return Err(ReferencePasswordError::StorageUnavailable.into());
     }
     let successes = state
         .password
@@ -634,13 +701,59 @@ fn commit_login(
     Ok(response)
 }
 
+fn login_rollback(fault: Option<Fault>) -> bool {
+    matches!(fault, Some(Fault::BeforeCommit | Fault::Audit | Fault::UnknownRollback))
+}
+
+fn login_rate_outcome(
+    state: &State,
+    result: Result<(), ReferencePasswordError>,
+) -> ReferenceAccountRateOutcome {
+    if login_rollback(state.fault) {
+        return ReferenceAccountRateOutcome::Other;
+    }
+    match result {
+        Ok(()) if state.password.successes < u64::MAX => ReferenceAccountRateOutcome::Authenticated,
+        Err(ReferencePasswordError::AuthenticationRequired)
+            if state.password.denials < u64::MAX =>
+        {
+            ReferenceAccountRateOutcome::AuthenticationDenied
+        }
+        _ => ReferenceAccountRateOutcome::Other,
+    }
+}
+
+fn reject_login(
+    state: &mut State,
+    attempt: Option<([u8; 32], &ReferencePasswordAttempt)>,
+    denial: ReferencePasswordError,
+    admission: Option<ReferenceAccountRateRequest>,
+    clock: impl FnOnce() -> u64,
+) -> Result<AccountPasswordLoginResponse, ReferencePasswordLoginAdmissionError> {
+    let mut check = |now| {
+        let now = state.observe_time(now);
+        let denial = if attempt.is_some_and(|(_, attempt)| attempt.expires_at_ms <= now) {
+            ReferencePasswordError::AuthenticationRequired
+        } else {
+            denial
+        };
+        (login_rate_outcome(state, Err(denial)), denial)
+    };
+    let denial = match admission {
+        Some(admission) => admission.finish_with(clock, check)?,
+        None if denial == ReferencePasswordError::AdmissionConflict => check(clock()).1,
+        None => denial,
+    };
+    deny_login(state, attempt.map(|(id, _)| id), denial).map_err(Into::into)
+}
+
 fn deny_login(
     state: &mut State,
     attempt: Option<[u8; 32]>,
     denial: ReferencePasswordError,
 ) -> Result<AccountPasswordLoginResponse, ReferencePasswordError> {
     let fault = state.fault.take();
-    if matches!(fault, Some(Fault::BeforeCommit | Fault::Audit | Fault::UnknownRollback)) {
+    if login_rollback(fault) {
         return Err(ReferencePasswordError::StorageUnavailable);
     }
     let denials =

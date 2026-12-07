@@ -41,7 +41,8 @@ mod password_change;
 pub use admission::{ReferenceDeviceAdmissionError, ReferenceDeviceAdmissionResult};
 pub use password::{
     ReferenceAdmissionCapability, ReferencePasswordAttempt, ReferencePasswordCredential,
-    ReferencePasswordError, ReferencePasswordOptionsAdmissionError, ReferencePasswordSummary,
+    ReferencePasswordError, ReferencePasswordLoginAdmissionError,
+    ReferencePasswordOptionsAdmissionError, ReferencePasswordSummary,
 };
 pub use password_change::{
     ReferencePasswordChangeError, ReferencePasswordChangeReceipt, ReferencePasswordChangeResult,
