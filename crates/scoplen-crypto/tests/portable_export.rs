@@ -153,7 +153,7 @@ fn malformed_nonpassphrase_armor_and_excessive_cost_are_rejected() {
     for input in [b"".as_slice(), b"not age", b"-----BEGIN AGE ENCRYPTED FILE-----\n"] {
         assert!(PortableExportReader::new(input, &passphrase()).is_err());
     }
-    let identity = age::x25519::Identity::generate();
+    let identity = age::pq::Identity::generate();
     let recipient = identity.to_public();
     let encryptor =
         age::Encryptor::with_recipients(iter::once(&recipient as &dyn age::Recipient)).unwrap();
