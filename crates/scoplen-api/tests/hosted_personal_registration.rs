@@ -10,9 +10,10 @@ use scoplen_api::{
     hosted_personal_registration::{
         HOSTED_PERSONAL_REGISTRATION_CHALLENGE_ROUTE, HostedPersonalGrant,
         HostedPersonalGrantStart, HostedPersonalReceipt,
-        HostedPersonalServiceOperation as Operation, HostedRegistrationChallengeRequest,
-        MAX_HOSTED_PERSONAL_CHALLENGE_RESPONSE_BYTES, MAX_HOSTED_PERSONAL_REQUEST_BYTES,
-        MAX_HOSTED_PERSONAL_RESPONSE_BYTES, parse_hosted_personal_credential,
+        HostedPersonalServiceOperation as Operation, HostedPersonalSetupFile,
+        HostedRegistrationChallengeRequest, MAX_HOSTED_PERSONAL_CHALLENGE_RESPONSE_BYTES,
+        MAX_HOSTED_PERSONAL_REQUEST_BYTES, MAX_HOSTED_PERSONAL_RESPONSE_BYTES,
+        MAX_HOSTED_PERSONAL_SETUP_FILE_BYTES, parse_hosted_personal_credential,
         parse_hosted_personal_digest,
         reference::{
             ReferenceHostedPersonalError as StateError, ReferenceHostedPersonalRead as Read,
@@ -36,6 +37,7 @@ const PENDING: &[u8] =
     include_bytes!("../../../fuzz/corpus/api_json/seed-hosted-personal-pending-v1");
 const RECEIPT: &[u8] =
     include_bytes!("../../../fuzz/corpus/api_json/seed-hosted-personal-receipt-v1");
+const SETUP: &[u8] = include_bytes!("../../../fuzz/corpus/api_json/seed-hosted-personal-setup-v1");
 const CHALLENGE: &[u8] =
     include_bytes!("../../../fuzz/corpus/api_json/seed-hosted-personal-challenge-v1");
 const RESPONSE: &[u8] =
@@ -67,6 +69,9 @@ fn published_vectors_validate_exact_wire_and_context() {
                 .map(|value| value.to_json().unwrap())
                 .ok(),
             "hosted.personal.challenge" => HostedRegistrationChallengeRequest::from_json(input)
+                .map(|value| value.to_json().unwrap().as_bytes().to_vec())
+                .ok(),
+            "hosted.personal.setup" => HostedPersonalSetupFile::from_json(input)
                 .map(|value| value.to_json().unwrap().as_bytes().to_vec())
                 .ok(),
             "hosted.personal.response" => AccountRequestChallengeResponse::from_json(input)
@@ -109,6 +114,9 @@ fn exact_body_limits_and_uuid_bound_expiry() {
     check_limit(START, MAX_HOSTED_PERSONAL_REQUEST_BYTES, |input| {
         HostedPersonalGrantStart::from_json(input).is_ok()
     });
+    check_limit(SETUP, MAX_HOSTED_PERSONAL_SETUP_FILE_BYTES, |input| {
+        HostedPersonalSetupFile::from_json(input).is_ok()
+    });
     check_limit(CHALLENGE, MAX_HOSTED_PERSONAL_REQUEST_BYTES, |input| {
         HostedRegistrationChallengeRequest::from_json(input).is_ok()
     });
@@ -123,6 +131,25 @@ fn exact_body_limits_and_uuid_bound_expiry() {
     check_limit(RECEIPT, MAX_HOSTED_PERSONAL_RESPONSE_BYTES, |input| {
         HostedPersonalReceipt::from_json(input, &context).is_ok()
     });
+}
+
+#[test]
+fn setup_file_binds_grant_expiry_and_keeps_secret_redacted() {
+    let mut setup = HostedPersonalSetupFile::from_json(SETUP).unwrap();
+    let challenge = HostedRegistrationChallengeRequest::from_json(CHALLENGE).unwrap();
+    assert_eq!(setup.deployment_origin, DEPLOYMENT);
+    assert_eq!(setup.grant_id, challenge.grant_id);
+    assert_eq!(setup.grant_secret, challenge.grant_secret);
+    assert_eq!(setup.expires_at(), Ok(EXPIRES));
+    let debug = format!("{setup:?}");
+    assert!(debug.contains("[REDACTED]"));
+    assert!(!debug.contains(&URL_SAFE_NO_PAD.encode(setup.grant_secret.as_bytes())));
+
+    setup.deployment_origin.push('/');
+    assert!(setup.to_json().is_err());
+    setup.deployment_origin.pop();
+    setup.grant_secret = SecretVec::new(vec![0; 31]);
+    assert!(setup.to_json().is_err());
 }
 
 #[test]

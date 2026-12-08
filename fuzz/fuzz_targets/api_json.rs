@@ -45,7 +45,7 @@ use scoplen_api::group_policy::{
 };
 use scoplen_api::hosted_personal_registration::{
     HostedPersonalGrant, HostedPersonalGrantContext, HostedPersonalGrantStart,
-    HostedPersonalReceipt, HostedRegistrationChallengeRequest,
+    HostedPersonalReceipt, HostedPersonalSetupFile, HostedRegistrationChallengeRequest,
 };
 use scoplen_api::hosted_team_binding::{
     HostedTeamBindingAttempt, HostedTeamBindingContext, HostedTeamBindingReceipt,
@@ -100,6 +100,18 @@ macro_rules! round_trip {
             assert_eq!(<$message>::from_json(&encoded), Ok(message));
             let decoded = <$message>::from_json(&encoded).expect("canonical JSON decodes");
             assert_eq!(decoded.to_json().expect("canonical JSON encodes"), encoded);
+        }
+    };
+}
+
+macro_rules! secret_round_trip {
+    ($message:ty, $input:expr) => {
+        if let Ok(message) = <$message>::from_json($input) {
+            let encoded = message.to_json().expect("validated secret JSON message encodes");
+            let decoded = <$message>::from_json(encoded.as_bytes())
+                .expect("canonical secret JSON message decodes");
+            assert_eq!(decoded, message);
+            assert_eq!(decoded.to_json().expect("canonical secret JSON message encodes"), encoded);
         }
     };
 }
@@ -173,13 +185,8 @@ fuzz_target!(|bytes: &[u8]| {
             Ok(receipt)
         );
     }
-    if let Ok(challenge) = HostedRegistrationChallengeRequest::from_json(bytes) {
-        let encoded = challenge.to_json().expect("validated hosted challenge encodes");
-        let decoded = HostedRegistrationChallengeRequest::from_json(encoded.as_bytes())
-            .expect("canonical hosted challenge decodes");
-        assert_eq!(decoded, challenge);
-        assert_eq!(decoded.to_json().expect("canonical hosted challenge encodes"), encoded);
-    }
+    secret_round_trip!(HostedRegistrationChallengeRequest, bytes);
+    secret_round_trip!(HostedPersonalSetupFile, bytes);
     round_trip!(HostedTeamBindingStart, bytes);
     round_trip!(HostedTeamBindingAttempt, bytes);
     if let Ok(receipt) = HostedTeamBindingReceipt::from_json(bytes, &HOSTED_TEAM_CONTEXT) {

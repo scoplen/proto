@@ -20,6 +20,7 @@ const pending = {
 };
 const receipt = { ...pending, account_id, registered_at: stamp(created + 1000) };
 const challenge = { grant_id: id, grant_secret, operation_id, device_id };
+const setup = { version: 1, deployment_origin: pending.deployment_origin, grant_id: id, grant_secret };
 const response = {
   attempt_id: Buffer.alloc(32, 0x21).toString("base64url"),
   nonce: Buffer.alloc(32, 0x22).toString("base64url"),
@@ -59,6 +60,26 @@ const vectors = [
   vector("nonstring-challenge-secret", "challenge", wire({ ...challenge, grant_secret: ["unexpected"] }), "reject"),
   vector("unknown-challenge-field", "challenge", wire({ ...challenge, intent: "confirm" }), "reject"),
   vector("wrong-device-id-version", "challenge", wire({ ...challenge, device_id: "0191d3e0-8000-4000-8000-000000000004" }), "reject"),
+  vector("setup", "setup", wire(setup)),
+  vector("setup-unordered", "setup", wire({
+    grant_secret, grant_id: id, deployment_origin: setup.deployment_origin, version: 1,
+  }), wire(setup)),
+  vector("setup-duplicate-member", "setup", wire(setup).replace(/}$/, ',"grant_\\u0073ecret":"second"}'), "reject"),
+  vector("setup-extra-member", "setup", wire({ ...setup, expires_at: pending.expires_at }), "reject"),
+  vector("setup-missing-version", "setup", wire({ ...setup, version: undefined }), "reject"),
+  vector("setup-unsupported-version", "setup", wire({ ...setup, version: 2 }), "reject"),
+  vector("setup-string-version", "setup", wire({ ...setup, version: "1" }), "reject"),
+  vector("setup-noninteger-version", "setup", wire(setup).replace('"version":1', '"version":1.0'), "reject"),
+  vector("setup-http-origin", "setup", wire({ ...setup, deployment_origin: "http://personal.example:8443" }), "reject"),
+  vector("setup-origin-with-path", "setup", wire({ ...setup, deployment_origin: setup.deployment_origin + "/" }), "reject"),
+  vector("setup-default-port", "setup", wire({ ...setup, deployment_origin: "https://personal.example:443" }), "reject"),
+  vector("setup-uppercase-id", "setup", wire({ ...setup, grant_id: id.toUpperCase() }), "reject"),
+  vector("setup-other-uuid-version", "setup", wire({ ...setup, grant_id: id.replace("-7000-", "-4000-") }), "reject"),
+  vector("setup-padded-secret", "setup", wire({ ...setup, grant_secret: grant_secret + "=" }), "reject"),
+  vector("setup-noncanonical-secret", "setup", wire({ ...setup, grant_secret: grant_secret.slice(0, -1) + "B" }), "reject"),
+  vector("setup-short-secret", "setup", wire({ ...setup, grant_secret: secret.subarray(1).toString("base64url") }), "reject"),
+  vector("setup-nonstring-secret", "setup", wire({ ...setup, grant_secret: { value: "unexpected" } }), "reject"),
+  vector("setup-bom", "setup", "\uFEFF" + wire(setup), "reject"),
 ];
 
 const document = { format: "scoplen-test-vectors", version: 1, vectors };
@@ -66,6 +87,11 @@ const outputs = [["vectors/hosted-personal-registration.json", JSON.stringify(do
 const corpus = [
   ...vectors.slice(0, 7),
   ...vectors.filter(({ id }) => id.includes("duplicate-challenge-field") || id.includes("noncanonical-challenge-secret")),
+  ...vectors.filter(({ id }) => [
+    "hosted-personal-setup-v1",
+    "hosted-personal-setup-duplicate-member-v1",
+    "hosted-personal-setup-noncanonical-secret-v1",
+  ].includes(id)),
 ];
 for (const { id: name, input } of corpus) {
   outputs.push(["fuzz/corpus/api_json/seed-" + name, input]);

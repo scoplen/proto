@@ -13,6 +13,8 @@ registered hosting service. The hosting service uses a dedicated service credent
 read or cancel a grant. Native clients submit the grant secret to obtain an ordinary D-128
 challenge bound to the registration operation and Device. The reference exercises generation
 changes, cancellation, one-use consumption and recovery of the original Account receipt.
+The native setup-file codec validates the bounded version-one handoff and derives its preview
+expiry from the grant ID. The codec holds both decoded and encoded secret data in zeroizing buffers.
 Run the independent vector check with
 `node scripts/generate-hosted-personal-registration-vectors.mjs --check`.
 Durable grant transactions and hosted client acceptance are separate consumer outcomes.
