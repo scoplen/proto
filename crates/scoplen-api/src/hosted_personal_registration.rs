@@ -35,6 +35,8 @@ pub const MAX_HOSTED_PERSONAL_REQUEST_BYTES: usize = 1_024;
 pub const MAX_HOSTED_PERSONAL_RESPONSE_BYTES: usize = 4_096;
 /// Maximum complete native D-128 challenge success body.
 pub const MAX_HOSTED_PERSONAL_CHALLENGE_RESPONSE_BYTES: usize = 1_024;
+/// Maximum complete native Personal setup file.
+pub const MAX_HOSTED_PERSONAL_SETUP_FILE_BYTES: usize = 1_024;
 /// Maximum live pending registration grants per native deployment.
 pub const MAX_HOSTED_PERSONAL_PENDING_GRANTS: usize = 4_096;
 /// Native challenge route. It accepts the grant secret in the body and no bearer credential.
@@ -42,6 +44,7 @@ pub const HOSTED_PERSONAL_REGISTRATION_CHALLENGE_ROUTE: &str =
     "/api/v1/auth/accounts/hosted-registration-challenges";
 const GRANTS_ROUTE: &str = "/api/v1/hosting/personal-registration-grants";
 const GRANT_LIFETIME_MILLIS: i64 = 600_000;
+const SETUP_FILE_VERSION: u64 = 1;
 const START_CLOCK_TOLERANCE_MILLIS: i64 = 30_000;
 
 /// The three operations authorized by the dedicated service credential.
@@ -336,6 +339,77 @@ impl HostedPersonalReceipt {
     }
 }
 
+/// Version-one native setup file for first Personal registration on the selected deployment.
+///
+/// The raw grant stays in native code. Use the deployment origin and derived grant expiry for
+/// review, then supply the secret to the bound native registration challenge.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HostedPersonalSetupFile {
+    /// Exact canonical HTTPS origin of the native deployment.
+    pub deployment_origin: String,
+    /// Hosted grant identified by its canonical version-seven UUID.
+    pub grant_id: Uuid,
+    /// Raw 32-byte grant secret. Debug output is redacted.
+    pub grant_secret: SecretVec,
+}
+
+impl HostedPersonalSetupFile {
+    /// Decode one bounded version-one setup file.
+    ///
+    /// # Errors
+    /// Rejects unsupported versions, duplicate or unexpected fields, noncanonical values,
+    /// malformed JSON and oversized files.
+    pub fn from_json(bytes: &[u8]) -> Result<Self, Error> {
+        let mut fields = sensitive_object(bytes, MAX_HOSTED_PERSONAL_SETUP_FILE_BYTES)
+            .map_err(sensitive_json_error)?;
+        if fields.get("version").and_then(Value::as_u64) != Some(SETUP_FILE_VERSION) {
+            return Err(Error::InvalidField("version"));
+        }
+        fields.remove("version");
+        let deployment_origin = take_sensitive_string(&mut fields, "deployment_origin")?;
+        validate_origin(&deployment_origin, "deployment_origin")?;
+        let grant_id = parse_uuid(&take_sensitive_string(&mut fields, "grant_id")?, "grant_id")?;
+        let grant_secret = take_grant_secret(&mut fields)?;
+        require_empty(&fields)?;
+        Ok(Self { deployment_origin, grant_id, grant_secret })
+    }
+
+    /// Encode the version-one setup file in a bounded, zeroizing buffer.
+    ///
+    /// # Errors
+    /// Rejects invalid origins, grant IDs, secret lengths and oversized output.
+    pub fn to_json(&self) -> Result<SecretVec, Error> {
+        #[derive(Serialize)]
+        struct Wire<'a> {
+            version: u64,
+            deployment_origin: &'a str,
+            #[serde(serialize_with = "serialize_uuid")]
+            grant_id: Uuid,
+            grant_secret: &'a str,
+        }
+        validate_origin(&self.deployment_origin, "deployment_origin")?;
+        valid_uuid(self.grant_id, "grant_id")?;
+        let encoded = encode_grant_secret(&self.grant_secret)?;
+        let grant_secret = std::str::from_utf8(encoded.as_bytes())
+            .map_err(|_| Error::InvalidField("grant_secret"))?;
+        let file = Wire {
+            version: SETUP_FILE_VERSION,
+            deployment_origin: &self.deployment_origin,
+            grant_id: self.grant_id,
+            grant_secret,
+        };
+        encode_secret_json(&file, MAX_HOSTED_PERSONAL_SETUP_FILE_BYTES)
+    }
+
+    /// Return the fixed expiry in Unix milliseconds for native review.
+    ///
+    /// # Errors
+    /// Rejects a grant ID outside the required UUID version and variant.
+    pub fn expires_at(&self) -> Result<i64, Error> {
+        Ok(creation_millis(self.grant_id)? + GRANT_LIFETIME_MILLIS)
+    }
+}
+
 /// Native request to bind a fresh D-128 register/submit challenge to a hosted grant.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HostedRegistrationChallengeRequest {
@@ -361,18 +435,13 @@ impl HostedRegistrationChallengeRequest {
     /// # Errors
     /// Rejects noncanonical IDs or secret, duplicate names, extra fields or excess bytes.
     pub fn from_json(bytes: &[u8]) -> Result<Self, Error> {
-        let mut fields = sensitive_object(bytes, MAX_HOSTED_PERSONAL_REQUEST_BYTES).map_err(
-            |error| match error {
-                AccountAdmissionCodecError::TooLarge => Error::TooLarge,
-                _ => Error::InvalidJson,
-            },
-        )?;
-        let mut take = |name| take_text(&mut fields, name).map_err(|_| Error::InvalidField(name));
-        let grant_id = parse_uuid(&take("grant_id")?, "grant_id")?;
-        let encoded = SecretVec::new(take("grant_secret")?.into_bytes());
-        let grant_secret = decode_32(encoded.as_bytes(), "grant_secret")?;
-        let operation_id = parse_uuid(&take("operation_id")?, "operation_id")?;
-        let device_id = parse_uuid(&take("device_id")?, "device_id")?;
+        let mut fields = sensitive_object(bytes, MAX_HOSTED_PERSONAL_REQUEST_BYTES)
+            .map_err(sensitive_json_error)?;
+        let grant_id = parse_uuid(&take_sensitive_string(&mut fields, "grant_id")?, "grant_id")?;
+        let grant_secret = take_grant_secret(&mut fields)?;
+        let operation_id =
+            parse_uuid(&take_sensitive_string(&mut fields, "operation_id")?, "operation_id")?;
+        let device_id = parse_uuid(&take_sensitive_string(&mut fields, "device_id")?, "device_id")?;
         require_empty(&fields)?;
         Ok(Self { grant_id, grant_secret, operation_id, device_id })
     }
@@ -395,11 +464,7 @@ impl HostedRegistrationChallengeRequest {
         valid_uuid(self.grant_id, "grant_id")?;
         valid_uuid(self.operation_id, "operation_id")?;
         valid_uuid(self.device_id, "device_id")?;
-        if self.grant_secret.len() != 32 {
-            return Err(Error::InvalidField("grant_secret"));
-        }
-        let encoded =
-            SecretVec::new(URL_SAFE_NO_PAD.encode(self.grant_secret.as_bytes()).into_bytes());
+        let encoded = encode_grant_secret(&self.grant_secret)?;
         let grant_secret = std::str::from_utf8(encoded.as_bytes())
             .map_err(|_| Error::InvalidField("grant_secret"))?;
         let request = Wire {
@@ -408,7 +473,7 @@ impl HostedRegistrationChallengeRequest {
             operation_id: self.operation_id,
             device_id: self.device_id,
         };
-        encode(&request, MAX_HOSTED_PERSONAL_REQUEST_BYTES).map(SecretVec::new)
+        encode_secret_json(&request, MAX_HOSTED_PERSONAL_REQUEST_BYTES)
     }
 
     /// The exact native D-128 domain, intent, operation ID and Device ID to associate.
@@ -421,6 +486,44 @@ impl HostedRegistrationChallengeRequest {
             device_id: self.device_id,
         }
     }
+}
+
+fn sensitive_json_error(error: AccountAdmissionCodecError) -> Error {
+    match error {
+        AccountAdmissionCodecError::TooLarge => Error::TooLarge,
+        _ => Error::InvalidJson,
+    }
+}
+
+fn take_sensitive_string(
+    fields: &mut Map<String, Value>,
+    name: &'static str,
+) -> Result<String, Error> {
+    take_text(fields, name).map_err(|_| Error::InvalidField(name))
+}
+
+fn take_grant_secret(fields: &mut Map<String, Value>) -> Result<SecretVec, Error> {
+    let encoded = SecretVec::new(take_sensitive_string(fields, "grant_secret")?.into_bytes());
+    decode_32(encoded.as_bytes(), "grant_secret")
+}
+
+fn encode_grant_secret(secret: &SecretVec) -> Result<SecretVec, Error> {
+    if secret.len() != 32 {
+        return Err(Error::InvalidField("grant_secret"));
+    }
+    Ok(SecretVec::new(URL_SAFE_NO_PAD.encode(secret.as_bytes()).into_bytes()))
+}
+
+fn encode_secret_json(value: &impl Serialize, limit: usize) -> Result<SecretVec, Error> {
+    // Reserve the complete envelope bound before writing any encoded secret bytes.
+    let mut bytes = Vec::with_capacity(limit);
+    let encoded = serde_json::to_writer(&mut bytes, value);
+    let bytes = SecretVec::new(bytes);
+    encoded.map_err(|_| Error::InvalidJson)?;
+    if bytes.len() > limit {
+        return Err(Error::TooLarge);
+    }
+    Ok(bytes)
 }
 
 fn decode_32(value: &[u8], name: &'static str) -> Result<SecretVec, Error> {

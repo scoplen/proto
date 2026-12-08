@@ -151,6 +151,114 @@
       "kind": "hosted.personal.challenge",
       "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-4000-8000-000000000004\"}",
       "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}"
+    },
+    {
+      "id": "hosted-personal-setup-unordered-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"deployment_origin\":\"https://personal.example:8443\",\"version\":1}",
+      "expected": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}"
+    },
+    {
+      "id": "hosted-personal-setup-duplicate-member-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"grant_\\u0073ecret\":\"second\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-extra-member-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"expires_at\":\"2024-09-08T23:13:11.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-missing-version-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-unsupported-version-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":2,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-string-version-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":\"1\",\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-noninteger-version-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1.0,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-http-origin-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"http://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-origin-with-path-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443/\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-default-port-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-uppercase-id-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191D3E0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-other-uuid-version-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-4000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-padded-secret-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo=\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-noncanonical-secret-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlB\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-short-secret-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-nonstring-secret-v1",
+      "kind": "hosted.personal.setup",
+      "input": "{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":{\"value\":\"unexpected\"}}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-setup-bom-v1",
+      "kind": "hosted.personal.setup",
+      "input": "﻿{\"version\":1,\"deployment_origin\":\"https://personal.example:8443\",\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\"}",
+      "expected": "reject"
     }
   ]
 }
