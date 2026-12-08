@@ -19,6 +19,7 @@ import { generateAuthConnectionTypes } from "./generate-auth-connection.mjs";
 import { generateMemberLinkTypes } from "./generate-member-link.mjs";
 import { generateDeviceProofTypes } from "./generate-auth-device-proof.mjs";
 import { generateGovernanceTypes } from "./generate-auth-governance.mjs";
+import { generateHostedPersonalRegistrationTypes } from "./generate-hosted-personal-registration.mjs";
 import { generateHostedTeamBindingTypes } from "./generate-hosted-team-binding.mjs";
 import { generateAccessRequestTypes } from "./generate-access-requests.mjs";
 
@@ -647,9 +648,16 @@ const linkEnd = "// END GENERATED OrganizationMemberLink";
 const linkBegin = completeConnectionTypes.indexOf(linkStart);
 const linkFinish = completeConnectionTypes.indexOf(linkEnd, linkBegin + linkStart.length);
 if (linkBegin < 0 || linkFinish < 0) throw new Error("types.ts lacks OrganizationMemberLink markers");
-const completeTypes = completeConnectionTypes.slice(0, linkBegin + linkStart.length) +
+const completeLinkTypes = completeConnectionTypes.slice(0, linkBegin + linkStart.length) +
   generateMemberLinkTypes(document) + generateDeviceProofTypes(document) +
   generateGovernanceTypes(document) + generateHostedTeamBindingTypes(document) + completeConnectionTypes.slice(linkFinish);
+const personalStart = "// BEGIN GENERATED HostedPersonalRegistration\n";
+const personalEnd = "// END GENERATED HostedPersonalRegistration";
+const personalBegin = completeLinkTypes.indexOf(personalStart);
+const personalFinish = completeLinkTypes.indexOf(personalEnd, personalBegin + personalStart.length);
+if (personalBegin < 0 || personalFinish < 0) throw new Error("types.ts lacks HostedPersonalRegistration markers");
+const completeTypes = completeLinkTypes.slice(0, personalBegin + personalStart.length) +
+  generateHostedPersonalRegistrationTypes(document) + completeLinkTypes.slice(personalFinish);
 const outputs = [[new URL("generated-paths.ts", root), generatedPaths], [typesUrl, completeTypes]];
 if (process.argv.includes("--check")) {
   for (const [url, expected] of outputs) {

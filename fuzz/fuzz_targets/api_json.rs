@@ -43,6 +43,10 @@ use scoplen_api::group_policy::{
     GroupCreateRequest, GroupPage, GroupReplaceRequest, GroupResource, PolicyCreateRequest,
     PolicyPage, PolicyReplaceRequest, PolicyResource, SimpleRuleInput,
 };
+use scoplen_api::hosted_personal_registration::{
+    HostedPersonalGrant, HostedPersonalGrantContext, HostedPersonalGrantStart,
+    HostedPersonalReceipt, HostedRegistrationChallengeRequest,
+};
 use scoplen_api::hosted_team_binding::{
     HostedTeamBindingAttempt, HostedTeamBindingContext, HostedTeamBindingReceipt,
     HostedTeamBindingStart,
@@ -72,6 +76,14 @@ use scoplen_api::team::{
     TeamMemberUpdateRequest,
 };
 use scoplen_api::user_ca::{UserCaCreateRequest, UserCaPage, UserCaResource};
+
+static HOSTED_PERSONAL_CONTEXT: LazyLock<HostedPersonalGrantContext> = LazyLock::new(|| {
+    HostedPersonalGrant::from_json(include_bytes!(
+        "../corpus/api_json/seed-hosted-personal-pending-v1"
+    ))
+    .expect("hosted Personal grant seed decodes")
+    .context
+});
 
 static HOSTED_TEAM_CONTEXT: LazyLock<HostedTeamBindingContext> = LazyLock::new(|| {
     HostedTeamBindingAttempt::from_json(include_bytes!(
@@ -152,6 +164,22 @@ fuzz_target!(|bytes: &[u8]| {
     round_trip!(UserCaResource, bytes);
     round_trip!(UserCaPage, bytes);
     round_trip!(OrganizationCreateRequest, bytes);
+    round_trip!(HostedPersonalGrantStart, bytes);
+    round_trip!(HostedPersonalGrant, bytes);
+    if let Ok(receipt) = HostedPersonalReceipt::from_json(bytes, &HOSTED_PERSONAL_CONTEXT) {
+        let encoded = receipt.to_json().expect("validated hosted Personal receipt encodes");
+        assert_eq!(
+            HostedPersonalReceipt::from_json(&encoded, &HOSTED_PERSONAL_CONTEXT),
+            Ok(receipt)
+        );
+    }
+    if let Ok(challenge) = HostedRegistrationChallengeRequest::from_json(bytes) {
+        let encoded = challenge.to_json().expect("validated hosted challenge encodes");
+        let decoded = HostedRegistrationChallengeRequest::from_json(encoded.as_bytes())
+            .expect("canonical hosted challenge decodes");
+        assert_eq!(decoded, challenge);
+        assert_eq!(decoded.to_json().expect("canonical hosted challenge encodes"), encoded);
+    }
     round_trip!(HostedTeamBindingStart, bytes);
     round_trip!(HostedTeamBindingAttempt, bytes);
     if let Ok(receipt) = HostedTeamBindingReceipt::from_json(bytes, &HOSTED_TEAM_CONTEXT) {

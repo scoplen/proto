@@ -8,6 +8,15 @@ source for both native Console builds. Its crates are licensed under Apache-2.0.
 
 ## Status
 
+D-182 adds the shared wire contract for first Personal Account registration authorized by a
+registered hosting service. The hosting service uses a dedicated service credential to issue,
+read or cancel a grant. Native clients submit the grant secret to obtain an ordinary D-128
+challenge bound to the registration operation and Device. The reference exercises generation
+changes, cancellation, one-use consumption and recovery of the original Account receipt.
+Run the independent vector check with
+`node scripts/generate-hosted-personal-registration-vectors.mjs --check`.
+Durable grant transactions and hosted client acceptance are separate consumer outcomes.
+
 D-181 defines the current native Console review and confirmation contract for a Team
 allocation from a registered hosting service. The `hosted_team_binding` module validates the
 dedicated `sph_` credential format, fixed attempt expiry and exact receipt context, including

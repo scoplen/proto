@@ -829,7 +829,7 @@ pub(super) fn validate_username(v: &str) -> Result<(), AccountAdmissionCodecErro
     }
     Ok(())
 }
-struct SensitiveFields(Map<String, Value>);
+pub(super) struct SensitiveFields(Map<String, Value>);
 
 impl Deref for SensitiveFields {
     type Target = Map<String, Value>;
@@ -851,7 +851,10 @@ impl Drop for SensitiveFields {
     }
 }
 
-fn object(input: &[u8], limit: usize) -> Result<SensitiveFields, AccountAdmissionCodecError> {
+pub(super) fn object(
+    input: &[u8],
+    limit: usize,
+) -> Result<SensitiveFields, AccountAdmissionCodecError> {
     if input.len() > limit {
         return Err(AccountAdmissionCodecError::TooLarge);
     }
@@ -865,7 +868,10 @@ fn object(input: &[u8], limit: usize) -> Result<SensitiveFields, AccountAdmissio
 fn no_extensions(f: &SensitiveFields) -> Result<(), AccountAdmissionCodecError> {
     if f.is_empty() { Ok(()) } else { Err(AccountAdmissionCodecError::InvalidJson) }
 }
-fn take_text(f: &mut Map<String, Value>, k: &str) -> Result<String, AccountAdmissionCodecError> {
+pub(super) fn take_text(
+    f: &mut Map<String, Value>,
+    k: &str,
+) -> Result<String, AccountAdmissionCodecError> {
     match f.remove(k) {
         Some(Value::String(v)) => Ok(v),
         Some(value) => {

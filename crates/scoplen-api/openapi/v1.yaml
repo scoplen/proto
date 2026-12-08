@@ -20498,6 +20498,332 @@
           }
         }
       }
+    },
+    "/hosting/personal-registration-grants": {
+      "post": {
+        "operationId": "issueHostedPersonalGrant",
+        "description": "Use the registered native HTTPS origin and certificate trust and reject redirects. Reject duplicate inputs, query strings, cookies, conditions and Idempotency-Key. Require application/json optionally charset=utf-8, strict UTF-8 without BOM and absent or identity content encoding. Issue a grant within the current registered service. An exact live retry recovers the original grant and expiry.",
+        "parameters": [],
+        "tags": [
+          "Hosted Personal registration"
+        ],
+        "security": [
+          {
+            "hostedPersonalRegistrationServiceAccess": []
+          }
+        ],
+        "x-scoplen-request-max-bytes": 1024,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostedPersonalGrantStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Original pending grant and its fixed expiry, with no secret or digest.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPersonalGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/AccountEntryInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountEntryAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountEntryPolicyDenied"
+          },
+          "409": {
+            "$ref": "#/components/responses/AccountEntryRegistrationDenied"
+          },
+          "413": {
+            "$ref": "#/components/responses/AccountEntryTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/AccountEntryMediaType"
+          },
+          "503": {
+            "$ref": "#/components/responses/AccountEntryStorageFailure"
+          },
+          "default": {
+            "$ref": "#/components/responses/AccountEntryProblem"
+          }
+        }
+      }
+    },
+    "/hosting/personal-registration-grants/{grant}": {
+      "get": {
+        "operationId": "readHostedPersonalGrant",
+        "description": "Use the registered native HTTPS origin and certificate trust and reject redirects. Reject duplicate inputs, query strings, cookies, conditions and Idempotency-Key. Send no body or Content-Type. Read the live pending grant or the original committed receipt. A current credential for the same registered service can recover a committed receipt after expiry or credential rotation.",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "grant",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "tags": [
+          "Hosted Personal registration"
+        ],
+        "security": [
+          {
+            "hostedPersonalRegistrationServiceAccess": []
+          }
+        ],
+        "x-scoplen-request-max-bytes": 0,
+        "x-scoplen-response-max-bytes": 4096,
+        "x-scoplen-problem-max-bytes": 4096,
+        "responses": {
+          "200": {
+            "description": "Immutable native Account receipt for the exact allocation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPersonalReceipt"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Original pending grant and its fixed expiry, with no secret or digest.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedPersonalGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/AccountEntryInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountEntryAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountEntryPolicyDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/HostedPersonalGrantNotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/AccountEntryStorageUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/AccountEntryProblem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelHostedPersonalGrant",
+        "description": "Use the registered native HTTPS origin and certificate trust and reject redirects. Reject duplicate inputs, query strings, cookies, conditions and Idempotency-Key. Send no body or Content-Type. Cancel a pending grant or repeat an exact live cancellation. A committed grant conflicts and its native Account and Device are unaffected.",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "grant",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "tags": [
+          "Hosted Personal registration"
+        ],
+        "security": [
+          {
+            "hostedPersonalRegistrationServiceAccess": []
+          }
+        ],
+        "x-scoplen-request-max-bytes": 0,
+        "x-scoplen-response-max-bytes": 0,
+        "x-scoplen-problem-max-bytes": 4096,
+        "responses": {
+          "204": {
+            "description": "Cancellation confirmed. The response has no body.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/AccountEntryInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountEntryAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountEntryPolicyDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/HostedPersonalGrantNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/AccountEntryRegistrationDenied"
+          },
+          "503": {
+            "$ref": "#/components/responses/AccountEntryStorageFailure"
+          },
+          "default": {
+            "$ref": "#/components/responses/AccountEntryProblem"
+          }
+        }
+      }
+    },
+    "/auth/accounts/hosted-registration-challenges": {
+      "post": {
+        "operationId": "hostedRegistrationChallenge",
+        "security": [],
+        "tags": [
+          "Account authentication"
+        ],
+        "description": "Reject duplicate inputs, query strings, cookies, conditions and Idempotency-Key. Use native HTTPS with verified origin and reject redirects, Authorization and DPoP. Require application/json optionally charset=utf-8, strict UTF-8 without BOM and absent or identity content encoding. Origin may be absent and must match the native deployment if supplied. Share the native request-challenge source quota. Verify the current pending grant and associate it with a D-128 register/submit challenge for the specified operation and Device.",
+        "x-scoplen-request-max-bytes": 1024,
+        "x-scoplen-response-max-bytes": 1024,
+        "x-scoplen-problem-max-bytes": 4096,
+        "x-scoplen-request-attempt-lifetime-ms": 120000,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostedRegistrationChallengeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fresh native request challenge bound to this grant and registration operation.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRequestChallengeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/AccountEntryInvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/AccountEntryAuthenticationRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/AccountEntryPolicyDenied"
+          },
+          "413": {
+            "$ref": "#/components/responses/AccountEntryBodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/AccountEntryMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/AccountEntryRateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/AccountEntryStorageUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/AccountEntryProblem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -20523,6 +20849,12 @@
         "scheme": "bearer",
         "bearerFormat": "sph_",
         "description": "Dedicated hosted Team service credential. Exactly sph_ plus canonical unpadded base64url of 32 random bytes. The live credential is bound to the registered hosting service origin, allocated Scoplen deployment origin and opaque allocation identifier."
+      },
+      "hostedPersonalRegistrationServiceAccess": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "spr_",
+        "description": "Dedicated hosted Personal registration service credential. Exactly spr_ plus canonical unpadded base64url of 32 random bytes. Valid only at the exact registered hosting and native deployment origins and current credential generation."
       }
     },
     "parameters": {
@@ -23123,6 +23455,33 @@
           "application/problem+json": {
             "schema": {
               "$ref": "#/components/schemas/AccessRequestBodyTooLargeProblem"
+            }
+          }
+        }
+      },
+      "HostedPersonalGrantNotFound": {
+        "description": "The grant is absent, expired while pending or outside the authenticated service's scope.",
+        "headers": {
+          "Cache-Control": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-store"
+            }
+          },
+          "Pragma": {
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "no-cache"
+            }
+          }
+        },
+        "x-scoplen-response-max-bytes": 4096,
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/HostedPersonalGrantNotFoundProblem"
             }
           }
         }
@@ -32622,6 +32981,234 @@
           }
         },
         "x-scoplen-max-bytes": 4096
+      },
+      "HostedPersonalGrantStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "hosting_tenant_id",
+          "allocation_id",
+          "grant_digest"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "hosting_tenant_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "allocation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+          },
+          "grant_digest": {
+            "type": "string",
+            "contentEncoding": "base64url",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+            "x-scoplen-decoded-bytes": {
+              "minimum": 32,
+              "maximum": 32
+            },
+            "description": "SHA-256 of the 32 raw grant secret bytes."
+          }
+        },
+        "x-scoplen-max-bytes": 1024
+      },
+      "HostedPersonalGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "hosting_origin",
+          "deployment_origin",
+          "hosting_tenant_id",
+          "allocation_id",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "hosting_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the registered hosting service."
+          },
+          "deployment_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the native Scoplen deployment."
+          },
+          "hosting_tenant_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque tenant identifier in the hosting service."
+          },
+          "allocation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque allocation identifier in the hosting service."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$",
+            "description": "Normalized UTC timestamp at grant UUIDv7 creation time plus 600,000 milliseconds."
+          }
+        },
+        "x-scoplen-max-bytes": 4096
+      },
+      "HostedPersonalReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "hosting_origin",
+          "deployment_origin",
+          "hosting_tenant_id",
+          "allocation_id",
+          "expires_at",
+          "account_id",
+          "registered_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "hosting_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the registered hosting service."
+          },
+          "deployment_origin": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 253,
+            "pattern": "^https://[^/?#@]+$",
+            "description": "Canonical HTTPS origin of the native Scoplen deployment."
+          },
+          "hosting_tenant_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque tenant identifier in the hosting service."
+          },
+          "allocation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
+            "description": "Opaque allocation identifier in the hosting service."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$",
+            "description": "Normalized UTC timestamp at grant UUIDv7 creation time plus 600,000 milliseconds."
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\\.[0-9]{0,2}[1-9])?Z$",
+            "description": "Original committed native registration time before grant expiry."
+          }
+        },
+        "x-scoplen-max-bytes": 4096
+      },
+      "HostedRegistrationChallengeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grant_id",
+          "grant_secret",
+          "operation_id",
+          "device_id"
+        ],
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "grant_secret": {
+            "type": "string",
+            "contentEncoding": "base64url",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+            "x-scoplen-decoded-bytes": {
+              "minimum": 32,
+              "maximum": 32
+            },
+            "writeOnly": true,
+            "description": "The independent raw grant secret. Send only in this native request body and keep it out of diagnostics, URLs and general frontend state."
+          },
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        },
+        "x-scoplen-max-bytes": 1024
+      },
+      "HostedPersonalGrantNotFoundProblem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProblemDetails"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": 404
+              },
+              "code": {
+                "const": "hosting.grant_not_found"
+              },
+              "changed": {
+                "const": false
+              },
+              "retryable": {
+                "const": false
+              }
+            }
+          }
+        ]
       }
     }
   },
