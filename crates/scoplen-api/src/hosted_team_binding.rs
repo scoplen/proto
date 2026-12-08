@@ -271,18 +271,18 @@ impl HostedTeamBindingReceipt {
     }
 }
 
-fn creation_millis(id: Uuid) -> Result<i64, Error> {
+pub(super) fn creation_millis(id: Uuid) -> Result<i64, Error> {
     valid_uuid(id, "id")?;
     let mut packed = [0_u8; 8];
     packed[2..].copy_from_slice(&id.as_bytes()[..6]);
     Ok(i64::from_be_bytes(packed))
 }
 
-fn serialize_uuid<S: Serializer>(id: &Uuid, serializer: S) -> Result<S::Ok, S::Error> {
+pub(super) fn serialize_uuid<S: Serializer>(id: &Uuid, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.serialize_str(&id.to_string())
 }
 
-fn validate_origin(value: &str, key: &'static str) -> Result<(), Error> {
+pub(super) fn validate_origin(value: &str, key: &'static str) -> Result<(), Error> {
     if value.len() <= 253
         && Url::parse(value)
             .is_ok_and(|url| url.scheme() == "https" && url.origin().ascii_serialization() == value)
@@ -292,7 +292,7 @@ fn validate_origin(value: &str, key: &'static str) -> Result<(), Error> {
     Err(Error::InvalidField(key))
 }
 
-fn validate_identifier(value: &str, key: &'static str) -> Result<(), Error> {
+pub(super) fn validate_identifier(value: &str, key: &'static str) -> Result<(), Error> {
     let valid_first =
         value.bytes().next().is_some_and(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit());
     if valid_first
@@ -306,7 +306,10 @@ fn validate_identifier(value: &str, key: &'static str) -> Result<(), Error> {
     Err(Error::InvalidField(key))
 }
 
-fn take_identifier(fields: &mut Map<String, Value>, key: &'static str) -> Result<String, Error> {
+pub(super) fn take_identifier(
+    fields: &mut Map<String, Value>,
+    key: &'static str,
+) -> Result<String, Error> {
     let value = take_string(fields, key)?;
     validate_identifier(&value, key)?;
     Ok(value)

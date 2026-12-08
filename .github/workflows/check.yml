@@ -35,6 +35,8 @@ jobs:
         run: node --test crates/scoplen-api/openapi/generate-account-admission.test.mjs
       - name: Test Account browser OpenAPI contract checks
         run: node --test crates/scoplen-api/openapi/generate-account-browser.test.mjs
+      - name: Test hosted Personal registration OpenAPI contract checks
+        run: node --test crates/scoplen-api/openapi/generate-hosted-personal-registration.test.mjs
       - name: Test browser, audit, Grant, access request and user-CA public TypeScript contracts
         run: >-
           npm exec --yes --package typescript@5.9.3 --
@@ -47,10 +49,13 @@ jobs:
           crates/scoplen-api/openapi/access-requests.types.test.ts
           crates/scoplen-api/openapi/inventory-import.types.test.ts
           crates/scoplen-api/openapi/user-ca-krl.types.test.ts
+          crates/scoplen-api/openapi/hosted-personal-registration.types.test.ts
       - name: Check Account browser vectors and parser bounds
         run: node scripts/generate-account-browser-vectors.mjs --check
       - name: Check hosted Team binding vectors and parser seeds
         run: node scripts/generate-hosted-team-binding-vectors.mjs --check
+      - name: Check hosted Personal registration vectors and parser seeds
+        run: node scripts/generate-hosted-personal-registration-vectors.mjs --check
       - name: Check Organization draft contracts and independent vectors
         run: |
           node scripts/generate-auth-connection-draft-vectors.mjs --check

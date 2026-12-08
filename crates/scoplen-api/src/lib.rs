@@ -29,6 +29,7 @@ pub mod gateway;
 pub mod gateway_ticket;
 pub mod grant;
 pub mod group_policy;
+pub mod hosted_personal_registration;
 pub mod hosted_team_binding;
 #[cfg(feature = "internal-grpc")]
 pub mod internal_grpc;
@@ -97,6 +98,7 @@ pub const ERROR_CODES: &[&str] = &[
     "certificate.quota_exceeded",
     "certificate.revoked",
     "gateway.invalid_request",
+    "hosting.grant_not_found",
     "organization.auth_provider_unavailable",
     "organization.commit_outcome_unknown",
     "organization.conflict",

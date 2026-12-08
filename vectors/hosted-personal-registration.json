@@ -1,0 +1,156 @@
+{
+  "format": "scoplen-test-vectors",
+  "version": 1,
+  "vectors": [
+    {
+      "id": "hosted-personal-start-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\"}"
+    },
+    {
+      "id": "hosted-personal-pending-v1",
+      "kind": "hosted.personal.pending",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\"}"
+    },
+    {
+      "id": "hosted-personal-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}"
+    },
+    {
+      "id": "hosted-personal-challenge-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\"}",
+      "expected": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\"}"
+    },
+    {
+      "id": "hosted-personal-challenge-response-v1",
+      "kind": "hosted.personal.response",
+      "input": "{\"attempt_id\":\"ISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISE\",\"nonce\":\"IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI\",\"expires_at_ms\":\"1700000120000\"}",
+      "expected": "{\"attempt_id\":\"ISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISE\",\"nonce\":\"IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI\",\"expires_at_ms\":\"1700000120000\"}"
+    },
+    {
+      "id": "hosted-personal-duplicate-field-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\",\"hosting_tenant_id\":\"second\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-mixed-case-id-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191D3E0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-invalid-identifier-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"Example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-padded-digest-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA=\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-noncanonical-digest-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJB\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-unknown-start-field-v1",
+      "kind": "hosted.personal.start",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"grant_digest\":\"YL8HxIiq0Y_aM53wfk-8R7TwC-cXEZNvGNBNNSrQGJA\",\"extra\":true}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-noncanonical-service-origin-v1",
+      "kind": "hosted.personal.pending",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example:443\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-noncanonical-timestamp-v1",
+      "kind": "hosted.personal.pending",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.1040Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-extended-expiry-v1",
+      "kind": "hosted.personal.pending",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.105Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-foreign-service-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://other.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-foreign-deployment-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://other.example\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-foreign-tenant-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_other\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-foreign-allocation-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_other\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-foreign-id-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000002\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:03:12.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-late-receipt-v1",
+      "kind": "hosted.personal.receipt",
+      "input": "{\"id\":\"0191d3e0-8000-7000-8000-000000000001\",\"hosting_origin\":\"https://hosting.example\",\"deployment_origin\":\"https://personal.example:8443\",\"hosting_tenant_id\":\"tenant_example\",\"allocation_id\":\"allocation_example\",\"expires_at\":\"2024-09-08T23:13:11.104Z\",\"account_id\":\"0191d3e0-8000-7000-8000-000000000002\",\"registered_at\":\"2024-09-08T23:13:11.104Z\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-duplicate-challenge-field-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\",\"grant_secret\":\"second\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-noncanonical-challenge-secret-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlB\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-nonstring-challenge-secret-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":[\"unexpected\"],\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-unknown-challenge-field-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-7000-8000-000000000004\",\"intent\":\"confirm\"}",
+      "expected": "reject"
+    },
+    {
+      "id": "hosted-personal-wrong-device-id-version-v1",
+      "kind": "hosted.personal.challenge",
+      "input": "{\"grant_id\":\"0191d3e0-8000-7000-8000-000000000001\",\"grant_secret\":\"WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo\",\"operation_id\":\"0191d3e0-8000-7000-8000-000000000003\",\"device_id\":\"0191d3e0-8000-4000-8000-000000000004\"}",
+      "expected": "reject"
+    }
+  ]
+}
