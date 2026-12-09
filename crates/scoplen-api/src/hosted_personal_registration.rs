@@ -552,7 +552,10 @@ fn serialize_digest<S: Serializer>(value: &[u8; 32], serializer: S) -> Result<S:
     serializer.serialize_str(&URL_SAFE_NO_PAD.encode(value))
 }
 
-#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes the field by reference")]
+#[cfg_attr(
+    target_pointer_width = "64",
+    expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes the field by reference")
+)]
 fn serialize_timestamp<S: Serializer>(value: &i64, serializer: S) -> Result<S::Ok, S::Error> {
     let text = format_audit_timestamp(*value).map_err(serde::ser::Error::custom)?;
     serializer.serialize_str(&text)
