@@ -207,8 +207,8 @@ impl Object {
 
     /// Return the scalar field entry unless it is absent or cleared.
     ///
-    /// A cleared optional field holds `null` with the clock of the clear
-    /// (`04-object-model.md` §4, D-57); readers treat it as absent.
+    /// Clearing an optional field stores `null` and the clock of the clear for merging.
+    /// Readers treat the cleared field as absent.
     pub fn set_field(&self, field: u64) -> Option<&FieldEntry> {
         self.field(field).filter(|entry| !matches!(entry.value, cbor::Value::Null))
     }

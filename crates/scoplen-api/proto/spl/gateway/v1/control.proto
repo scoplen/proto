@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Internal gateway-to-control-plane contract from 09-gateway-and-host-agent.md.
+// Internal messages between a gateway and the control plane.
 
 syntax = "proto3";
 

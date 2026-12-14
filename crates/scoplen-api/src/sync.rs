@@ -3030,9 +3030,8 @@ impl SyncVersionsResponse {
 
 /// The account key bundle returned by `GET /sync/v1/keys`.
 ///
-/// Key artifacts are intentionally opaque to K-4. Their cryptographic structure is owned by
-/// `scoplen-crypto`; this codec enforces only the transport limits and ordering rules from
-/// `07-sync-protocol.md` §8.1.
+/// This codec treats key artifacts as opaque bytes and enforces transport limits
+/// and ordering rules. `scoplen-crypto` defines their cryptographic structure.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SyncAccountKeyBundle {
     /// Positive monotonic bundle revision.
