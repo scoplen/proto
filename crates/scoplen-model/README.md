@@ -1,42 +1,54 @@
 # scoplen-model
 
-The shared K-1 object model, deterministic CBOR, merge rules and D-142 portable JSON profile.
-The canonical specification is `scoplen-docs/04-object-model.md`.
+This crate defines the Scoplen object model, deterministic CBOR encoding,
+field clocks, and merge rules. [Shared fixtures](../../vectors/baseline.json)
+show the expected encodings and merge results.
 
-`portable::JSON_SCHEMA` publishes the initial closed JSON Schema for all eleven object types.
-The codec additionally checks encoded bytes, NFC, canonical UUID/base64url, conditional model
-rules and represented CBOR map keys; JSON Schema alone does not replace these checks.
+## Portable JSON
 
-Use `portable::Entry::from_object` to project a live object without clocks, tombstones or clear
-markers. Deleted objects return `None`; unknown model fields are reported rather than lost.
-`SecretMode::Omitted` removes portable Credential secrets and Secret Snippet defaults and records
-exact omission pointers. `Entry` holds numeric model paths for Rust consumers, redacts `Debug`,
-and wipes its owned values on drop. Its `to_object` method requires an explicit destination id,
-clock and writer, leaves reference remapping to the consumer and refuses redacted Credentials.
-It never fabricates a password or changes a Credential binding.
+`portable::JSON_SCHEMA` describes all eleven object types. The codec also
+validates byte limits, NFC text, canonical UUID and base64url forms,
+conditional field rules, and represented CBOR map keys.
 
-`portable::write_archive` streams an iterator of entries into any `std::io::Write`.
-`portable::read_archive` streams any `std::io::Read` through a per-entry callback and returns a
-`Summary` only after validating the complete header and JSON EOF. Document members may appear
-in any order. Callbacks can therefore run before final header validation and are **tentative**:
-stage their effects and roll back unless the entire read succeeds. The reader retains one
-bounded encoded entry and the archive's distinct ids, never the whole JSON document.
+Use `portable::Entry::from_object` to project a live object without clocks,
+tombstones, or clear markers. Deleted objects return `None`. Unknown fields
+produce an error. `SecretMode::Omitted` removes credential secrets and secret
+snippet defaults and records exact omission pointers. An `Entry` retains
+numeric model paths, redacts `Debug`, and wipes owned values on drop.
+Its `to_object` method takes an explicit destination ID, clock, and writer.
+It preserves credential bindings and rejects redacted credentials.
 
-The format accepts at most 100,000 entries, 8 MiB per encoded entry and 64 KiB each for header
-and final framing. Text, map, layout and complete decoded-object bounds remain K-1 bounds.
-Arbitrary Preference and Snippet values use the lossless tagged profile, including unsigned
-64-bit integers, negative values through -2^64 and compound map keys. Float, duplicate JSON
-names, unknown members and trailing content are rejected with content-free errors.
-Nested null remains a value. A cleared top-level Preference value is omitted, like every
-other scalar clear marker; importing `fields.value: null` is rejected rather than reinterpreted.
+## Streaming and limits
 
-This crate performs no encryption or authorization. Native secret-bearing transfer uses the
-optional standard age adapter in `scoplen-crypto`. The consumer must authenticate the complete
-age payload, finish JSON EOF and recheck the reviewed source and destination before one atomic
-publication of objects, ownership, receipts and sync dirty state. Never commit a decrypted
-prefix. Publishing an export also requires successful finalization of its enclosing age writer.
-Identity receipts, remapping, missing references, imported-trust consent and vault permissions
-remain consumer responsibilities. Parsing metadata never establishes historical authority.
+`portable::write_archive` writes an iterator of entries into any
+`std::io::Write`. `portable::read_archive` reads from any `std::io::Read`
+through an entry callback. It retains one bounded encoded entry and the
+archive's distinct identifiers.
 
-Independent synthetic positive and rejection examples are published in
-`vectors/model-portable.json` and exposed through `scoplen_test_vectors::MODEL_PORTABLE`.
+| Limit | Maximum |
+| --- | --- |
+| Entries | 100,000 |
+| Encoded entry | 8 MiB |
+| Header and final framing | 64 KiB each |
+
+Text, map, layout, and decoded object limits still apply. The tagged profile
+preserves unsigned 64-bit integers, negative values through -2^64, and
+compound map keys. Floats, duplicate names, unknown members, and trailing
+content fail with content-free errors. A nested null remains a value.
+Export omits a cleared top-level Preference value. Import rejects an explicit
+`fields.value: null`.
+
+## Import safely
+
+Treat callback results as **tentative**. The reader may emit entries before
+it can validate the complete header. Stage changes until the reader returns a
+`Summary` after reaching JSON EOF. Roll back on any failure.
+
+The caller owns identity remapping, missing references, trust decisions, and
+vault permissions. For secret-bearing transfers, use the age adapter in
+[`scoplen-crypto`](../scoplen-crypto). Authenticate the entire payload and
+recheck both source and destination before publishing changes atomically.
+Finalize the enclosing age writer before publishing an export.
+
+[Portable examples](../../vectors/model-portable.json) are also available
+through `scoplen_test_vectors::MODEL_PORTABLE`.

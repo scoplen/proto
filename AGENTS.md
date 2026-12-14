@@ -1,10 +1,10 @@
 # Repository guidance
 
-The workspace guidance at [`../AGENTS.md`](../AGENTS.md) is authoritative for this repository.
-The canonical contracts live in [`../scoplen-docs`](../scoplen-docs). Preserve unrelated changes,
-keep shared contracts in this repository, and do not depend on client or server source trees.
+Keep shared contracts self-contained. The workspace must build independently
+of application source trees. Preserve unrelated changes and use synthetic data
+in examples and test vectors.
 
-## Commands
-
-Use the pinned Rust toolchain and run `cargo fmt --all -- --check`, `cargo test --workspace`, and
-`cargo clippy --workspace --all-targets --all-features -- -D warnings` before review.
+Follow the [project principles](PROJECT_PRINCIPLES.md) and run the applicable
+[checks](CONTRIBUTING.md#checks) with the pinned toolchain. Update generated
+bindings through their source definitions. Do not push, publish crates, or
+change shared history from an agent checkout.

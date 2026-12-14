@@ -1,17 +1,16 @@
-# Internal protobuf contracts
+# Gateway and agent gRPC
 
-The `spl.gateway.v1.Control` and `spl.agent.v1.Agent` definitions are authored
-from `scoplen-docs/09-gateway-and-host-agent.md`. They are source contracts for
-the internal mTLS gRPC channels; no client or server repository may invent a
-parallel message shape.
+The [Gateway Control service](spl/gateway/v1/control.proto) and the
+[Agent service](spl/agent/v1/agent.proto) define the messages exchanged over
+internal mTLS connections. Authenticate the peer before accepting a request.
+Enforce the byte and collection limits in the field comments before allocation.
 
-All opaque byte fields and repeated collections carry the documented maximum in
-the field comment. Runtime implementations must enforce those limits before
-allocation and must authenticate the mTLS peer before accepting a request.
+The API crate uses Prost to generate Rust message bindings and a compiled
+`FileDescriptorSet`. TypeScript consumers can import messages, enums, oneof
+types, and service metadata from `@scoplen/api/proto`.
 
-The API crate generates Rust message bindings with the pinned Prost toolchain and exposes the
-compiled `FileDescriptorSet` for internal consumers. `openapi/generate-proto.mjs` generates the
-TypeScript message, enum, oneof, and service metadata bindings from these same sources; run
-`pnpm --dir crates/scoplen-api/openapi check-proto` to reject drift. The generated package is
-available as `@scoplen/api/proto`. These bindings describe the wire contract only; concrete mTLS
-gRPC service implementations remain a separate server workstream.
+Check the TypeScript bindings against both definitions from the repository root.
+
+```sh
+node crates/scoplen-api/openapi/check-proto.mjs
+```

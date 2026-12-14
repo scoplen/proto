@@ -1,6 +1,8 @@
 # Security policy
 
-Report vulnerabilities in this repository privately to `scoplen-security@plystra.com`. Include the
-affected crate and version, a description of impact, and a minimal reproduction when safe to share.
-Do not open a public issue for a vulnerability. The project follows a 90-day coordinated disclosure
-window as described in `scoplen-docs/14-security-engineering.md`.
+Report vulnerabilities privately to [scoplen-security@plystra.com](mailto:scoplen-security@plystra.com).
+Include the affected crate and version, the potential impact, and a minimal
+reproduction when safe to share. Use synthetic credentials and data.
+
+Please keep vulnerability reports out of public issues. Scoplen follows a
+90-day coordinated disclosure window.
