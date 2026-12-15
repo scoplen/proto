@@ -8,11 +8,8 @@ $container = 'scoplen-openssh-interop-' + [guid]::NewGuid().ToString('N').Substr
 $tempBase = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd('\', '/')
 $tempRoot = [System.IO.Path]::GetFullPath((Join-Path $tempBase ('scoplen-openssh-keys-' + [guid]::NewGuid().ToString('N'))))
 $started = $false
-$serverProfiles = @{
-    '9.9p2' = @{ Image = 'alpine:3.21'; Package = 'openssh-server=9.9_p2-r1'; Installed = 'openssh-server-9.9_p2-r1 '; Banner = '^SSH-2\.0-OpenSSH_9\.9\r?$' }
-    '10.6p2' = @{ Image = 'alpine:edge'; Package = 'openssh-server=10.6_p2-r0'; Installed = 'openssh-server-10.6_p2-r0 '; Banner = '^SSH-2\.0-OpenSSH_10\.6\r?$' }
-}
-$serverProfile = $serverProfiles[$ServerVersion]
+$image = "${container}:fixture"
+$built = $false
 $authVariables = @(
     'SCOPLEN_OPENSSH_PASSWORD', 'SCOPLEN_OPENSSH_RSA_KEY', 'SCOPLEN_OPENSSH_RSA_HASH',
     'SCOPLEN_OPENSSH_ED25519_KEY', 'SCOPLEN_OPENSSH_P256_KEY', 'SCOPLEN_OPENSSH_ECDSA_KEY',
@@ -65,10 +62,13 @@ function Invoke-SecurityKeyExample {
 }
 
 try {
+    Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'openssh-interop.Dockerfile') |
+        docker build --build-arg "OPENSSH_VERSION=$ServerVersion" --tag $image -
+    if ($LASTEXITCODE -ne 0) { throw "Could not build verified OpenSSH $ServerVersion fixture" }
+    $built = $true
     New-Item -ItemType Directory -Path $tempRoot | Out-Null
     $setup = @'
 set -eu
-apk add --no-cache __OPENSSH_PACKAGE__
 adduser -D scoplen
 printf 'scoplen:scoplen-test-password\n' | chpasswd
 adduser -D other
@@ -139,8 +139,7 @@ Subsystem sftp internal-sftp
 SSHD
 exec /usr/sbin/sshd -D -e -f /tmp/sshd_config
 '@
-    $setup = $setup.Replace("`r", '').Replace('__OPENSSH_PACKAGE__', $serverProfile.Package)
-    docker run -d --name $container -p '127.0.0.1::2222' $serverProfile.Image sh -c $setup | Out-Null
+    docker run -d --name $container -p '127.0.0.1::2222' $image sh -c ($setup.Replace("`r", '')) | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Failed to start disposable OpenSSH container' }
     $started = $true
 
@@ -152,6 +151,8 @@ exec /usr/sbin/sshd -D -e -f /tmp/sshd_config
     $ready = $false
     $hostKey = $null
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $running = docker inspect --format '{{.State.Running}}' $container
+        if ($LASTEXITCODE -ne 0 -or $running -ne 'true') { throw 'Disposable OpenSSH setup exited early' }
         $hostKey = docker exec $container cat /tmp/host_key.pub 2>$null
         if ($LASTEXITCODE -ne 0 -or $hostKey -notmatch '^ssh-ed25519 ') {
             Start-Sleep -Seconds 1
@@ -175,12 +176,14 @@ exec /usr/sbin/sshd -D -e -f /tmp/sshd_config
         if ($ready) { break }
     }
     if (-not $ready) { throw 'OpenSSH did not become ready within 60 seconds' }
-    $package = docker exec $container apk list --installed openssh-server
-    if ($LASTEXITCODE -ne 0 -or -not ($package | Out-String).Trim().StartsWith($serverProfile.Installed, [System.StringComparison]::Ordinal) -or
-        $banner -notmatch $serverProfile.Banner) {
-        throw "Expected OpenSSH $ServerVersion package and SSH banner, got: $package; $banner"
+    $daemon = docker exec $container sh -c '/usr/sbin/sshd -V 2>&1'
+    # sshd advertises the upstream version on the wire and the portable patch in -V.
+    $wireVersion = $ServerVersion.Split('p')[0]
+    if ($LASTEXITCODE -ne 0 -or $daemon -cnotlike "OpenSSH_$ServerVersion,*" -or
+        $banner -cne "SSH-2.0-OpenSSH_$wireVersion") {
+        throw "Expected OpenSSH $ServerVersion binary and SSH banner, got: $daemon; $banner"
     }
-    Write-Output "OpenSSH $ServerVersion package and SSH banner verified"
+    Write-Output "OpenSSH $ServerVersion binary and SSH banner verified"
     $fixtureFiles = @(
         'user_ed', 'user_p256', 'user_p384', 'user_p521', 'user_rsa', 'wrong_ed', 'wrong_p384', 'wrong_p521',
         'ca_trusted.pub', 'ca_other.pub', 'ca_krl.pub',
@@ -433,6 +436,7 @@ catch {
 }
 finally {
     if ($started) { docker rm -f $container 2>$null | Out-Null }
+    if ($built) { docker image rm $image 2>$null | Out-Null }
     if ([System.IO.Path]::GetDirectoryName($tempRoot) -eq $tempBase -and
         [System.IO.Path]::GetFileName($tempRoot).StartsWith('scoplen-openssh-keys-', [System.StringComparison]::Ordinal) -and
         (Test-Path -LiteralPath $tempRoot)) {
