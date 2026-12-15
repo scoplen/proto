@@ -12,6 +12,12 @@ The downloaded package SHA-256 is
 31 bytes or fewer. The existing fixed-width left padding, maximum width and leading sign-byte
 handling remain in place. No other runtime source is changed.
 
+The manifest raises the optional `p521` minimum to 0.14.1, which requires `ecdsa` 0.17.1 or
+later. This excludes the affected signing implementations in
+[RUSTSEC-2026-0662](https://rustsec.org/advisories/RUSTSEC-2026-0662.html) and
+[RUSTSEC-2026-0675](https://rustsec.org/advisories/RUSTSEC-2026-0675.html) even when a
+downstream build brings its own lockfile.
+
 The manifest omits upstream integration-test targets and development-only dependencies because
 those files are not vendored. The package is excluded from the Scoplen workspace's member tests;
 regression coverage instead imports complete OpenSSH files and signs SSH authentication requests
