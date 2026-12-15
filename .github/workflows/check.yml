@@ -141,11 +141,11 @@ jobs:
       - name: Check historical Shared object author vector and parser seed
         run: node scripts/generate-shared-object-author-vectors.mjs --check
       - name: Test
-        run: cargo test --workspace --all-targets
+        run: cargo test --locked --workspace --all-targets
       - name: Test optional native portable export
         run: cargo test --locked -p scoplen-crypto --features portable-export --test portable_export
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Build and replay fuzz corpus
         if: runner.os == 'Linux'
         run: |
@@ -209,21 +209,7 @@ jobs:
 
   dependency-audit:
     name: Dependency policy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Install cargo-deny and cargo-audit
-        run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable install cargo-deny --locked
-          cargo +stable install cargo-audit --locked
-      - name: Cargo deny
-        run: cargo deny check
-      - name: Cargo audit
-        # These exceptions are recorded in deny.toml and must stay visible:
-        # RUSTSEC-2023-0071 has no patched RSA release, while
-        # RUSTSEC-2026-0543 has no safe chrono upgrade in Cedar/russh-util.
-        run: cargo audit --ignore RUSTSEC-2023-0071 --ignore RUSTSEC-2026-0543
+    uses: ./.github/workflows/dependency-policy.yml
 
   dropbear-interop:
     name: Dropbear interoperability

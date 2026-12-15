@@ -1,0 +1,26 @@
+name: Dependency policy
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "21 4 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned audit tools
+        run: cargo install --locked cargo-deny@0.20.2 cargo-audit@0.22.2
+      - name: Cargo deny
+        run: cargo deny --locked --all-features check
+      - name: Check workspace and fuzz lockfiles against the same advisory database
+        # The RSA exception in deny.toml belongs to the pinned russh and ssh-key stack.
+        run: |
+          cargo audit --ignore RUSTSEC-2023-0071
+          cargo audit --no-fetch --file fuzz/Cargo.lock --ignore RUSTSEC-2023-0071

@@ -10,9 +10,15 @@ Run these commands from the repository root.
 
 ```sh
 cargo fmt --all -- --check
-cargo test --workspace
-cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo deny --locked --all-features check
+cargo audit
+cargo audit --file fuzz/Cargo.lock
 ```
+
+The daily and per-change dependency checks cover both lockfiles. Review the
+raw audit output for the outstanding RSA advisory in [deny.toml](deny.toml).
 
 For HTTP and gRPC changes, edit the [OpenAPI document](crates/scoplen-api/openapi/v1.yaml)
 or [protobuf sources](crates/scoplen-api/proto/README.md). Regenerate the
