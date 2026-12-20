@@ -171,6 +171,8 @@ export type {
   AccountProfile,
   AccountDeviceStatements,
   AccountProfileData,
+  CapabilitiesResponse,
+  OrganizationCapabilities,
   AuthConnectionDraftCreate,
   AuthConnectionDraftResource,
   AuthConnectionResource,
