@@ -151,6 +151,8 @@ pub enum DeviceAccessOperation {
     AccountProfileRead,
     /// Read the complete current-account signed device-statement snapshot.
     AccountDevicesRead,
+    /// Read deployment-wide capability flags used to discover optional services.
+    OrganizationCapabilitiesRead,
     /// Search an Organization's immutable audit timeline.
     AuditEventList,
     /// Verify a contiguous unfiltered Organization audit interval.
@@ -345,7 +347,7 @@ pub enum DeviceAccessOperation {
 
 impl DeviceAccessOperation {
     /// Every operation in the D-107 registry.
-    pub const ALL: [Self; 103] = [
+    pub const ALL: [Self; 104] = [
         Self::AccessRequestCheck,
         Self::AccessRequestCreate,
         Self::AccessRequestList,
@@ -354,6 +356,7 @@ impl DeviceAccessOperation {
         Self::AccessRequestCancel,
         Self::AccountProfileRead,
         Self::AccountDevicesRead,
+        Self::OrganizationCapabilitiesRead,
         Self::AuditEventList,
         Self::AuditRangeVerify,
         Self::AuthDraftCreate,
@@ -473,6 +476,7 @@ impl DeviceAccessOperation {
             Self::AccountProfileRead | Self::AccountDevicesRead => {
                 &[DeviceAccessScope::AccountRead]
             }
+            Self::OrganizationCapabilitiesRead => &[DeviceAccessScope::OrganizationRead],
             Self::AuthDraftCreate | Self::AuthDraftRead | Self::AuthDraftCancel => {
                 &[DeviceAccessScope::AuthDraftsManage]
             }
@@ -594,6 +598,7 @@ impl DeviceAccessOperation {
             | Self::AuditRangeVerify
             | Self::AccountProfileRead
             | Self::AccountDevicesRead
+            | Self::OrganizationCapabilitiesRead
             | Self::OrganizationList
             | Self::OrganizationRead
             | Self::TeamInvitationList
@@ -709,6 +714,7 @@ impl DeviceAccessOperation {
             Self::AccessRequestCancel => "/api/v1/orgs/{org}/access-requests/{id}/cancel",
             Self::AccountProfileRead => "/api/v1/accounts/me",
             Self::AccountDevicesRead => "/api/v1/accounts/me/devices",
+            Self::OrganizationCapabilitiesRead => "/api/v1/capabilities",
             Self::AuthDraftCreate | Self::AuthDraftRead | Self::AuthDraftCancel => {
                 "/api/v1/orgs/{org}/auth-connection-draft"
             }

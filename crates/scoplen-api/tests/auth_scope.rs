@@ -146,7 +146,7 @@ fn every_registered_operation_has_a_unique_canonical_route_and_exact_alternative
             );
         }
     }
-    assert_eq!(routes.len(), 103);
+    assert_eq!(routes.len(), 104);
     for operation in
         [DeviceAccessOperation::TeamInvitationRead, DeviceAccessOperation::TeamMemberRemove]
     {
@@ -158,6 +158,18 @@ fn every_registered_operation_has_a_unique_canonical_route_and_exact_alternative
         assert!(operation.has_accepted_scope("teams:join"));
         assert!(operation.has_accepted_scope("teams:manage"));
     }
+}
+
+#[test]
+fn capability_route_uses_only_organization_read_scope() {
+    let operation = DeviceAccessOperation::from_route("GET", "/api/v1/capabilities")
+        .expect("registered capability route");
+    assert_eq!(operation, DeviceAccessOperation::OrganizationCapabilitiesRead);
+    assert_eq!(operation.accepted_scopes(), &[DeviceAccessScope::OrganizationRead]);
+    assert!(operation.has_accepted_scope("orgs:read"));
+    assert!(!operation.has_accepted_scope("teams:manage"));
+    assert!(DeviceAccessOperation::from_route("POST", "/api/v1/capabilities").is_none());
+    assert!(DeviceAccessOperation::from_route("GET", "/api/v1/capabilities?").is_none());
 }
 
 #[test]

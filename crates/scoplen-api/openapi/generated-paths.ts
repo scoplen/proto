@@ -25,6 +25,7 @@ export const controlPlanePaths = [
   "/auth/operator/setup/finish",
   "/auth/operator/setup/options",
   "/auth/refresh",
+  "/capabilities",
   "/hosting/personal-registration-grants",
   "/hosting/personal-registration-grants/{grant}",
   "/hosting/team-bindings",

@@ -304,6 +304,43 @@
         }
       }
     },
+    "/capabilities": {
+      "get": {
+        "operationId": "getDeploymentCapabilities",
+        "x-scoplen-required-device-scope": "orgs:read",
+        "x-scoplen-response-max-bytes": 1024,
+        "description": "Deployment-wide optional-service capability flags. This endpoint does not disclose account memberships or resource permissions. Complete response body is at most 1024 bytes, duplicate JSON names are invalid recursively, and the response is never cacheable.",
+        "responses": {
+          "200": {
+            "description": "Deployment capabilities.",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Pragma": {
+                "required": true,
+                "schema": {
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/accounts/me": {
       "get": {
         "operationId": "getCurrentAccount",
@@ -23913,6 +23950,35 @@
               },
               "description": "Canonical unpadded base64url K-2 bytes. Reject padding, nonzero unused pad bits and noncanonical aliases. Wire syntax alone does not verify the statement."
             }
+          }
+        }
+      },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "required": [
+          "organizations"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "organizations": {
+            "$ref": "#/components/schemas/OrganizationCapabilities"
+          }
+        }
+      },
+      "OrganizationCapabilities": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "allow_creation"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "allow_creation": {
+            "type": "boolean",
+            "description": "Whether eligible accounts may create organizations. This may be true only when organizations.enabled is true."
           }
         }
       },
