@@ -43,8 +43,11 @@ pub struct OrganizationCapabilities {
 impl OrganizationCapabilities {
     /// Construct a capability set while enforcing its configuration invariant.
     ///
-    /// `allow_creation` cannot be true while the organization capability is disabled.
     /// Existing memberships may remain readable when creation is disabled.
+    ///
+    /// # Errors
+    ///
+    /// Rejects `allow_creation = true` when `enabled` is false.
     pub fn new(enabled: bool, allow_creation: bool) -> Result<Self, CapabilitiesCodecError> {
         let capabilities = Self { enabled, allow_creation };
         capabilities.validate()?;
@@ -52,6 +55,10 @@ impl OrganizationCapabilities {
     }
 
     /// Validate the deployment-wide capability invariant.
+    ///
+    /// # Errors
+    ///
+    /// Rejects flags that allow creation while organizations are disabled.
     pub fn validate(&self) -> Result<(), CapabilitiesCodecError> {
         if self.allow_creation && !self.enabled {
             return Err(CapabilitiesCodecError::InvalidField("organizations.allow_creation"));
@@ -69,6 +76,10 @@ pub struct CapabilitiesResponse {
 
 impl CapabilitiesResponse {
     /// Construct a validated capabilities response.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error from [`OrganizationCapabilities::validate`] for inconsistent flags.
     pub fn new(organizations: OrganizationCapabilities) -> Result<Self, CapabilitiesCodecError> {
         organizations.validate()?;
         Ok(Self { organizations })
@@ -76,8 +87,11 @@ impl CapabilitiesResponse {
 
     /// Decode a bounded JSON response, ignoring unknown extensions after duplicate checks.
     ///
-    /// Unknown fields are retained on the wire for forward compatibility but never influence
-    /// the two known organization capability flags.
+    /// # Errors
+    ///
+    /// Rejects bodies over [`MAX_CAPABILITIES_BYTES`], malformed JSON, a non-object
+    /// root or duplicate names at any depth. The `organizations` object must contain
+    /// both boolean flags and satisfy [`OrganizationCapabilities::validate`].
     pub fn from_json(input: &[u8]) -> Result<Self, CapabilitiesCodecError> {
         if input.len() > MAX_CAPABILITIES_BYTES {
             return Err(CapabilitiesCodecError::ResponseTooLarge);
@@ -93,6 +107,11 @@ impl CapabilitiesResponse {
     }
 
     /// Decode a response with the required cache-prevention headers.
+    ///
+    /// # Errors
+    ///
+    /// Propagates [`Self::from_json`] errors. A valid body also requires the exact
+    /// headers `Cache-Control: no-store` and `Pragma: no-cache`.
     pub fn from_http_json(
         input: &[u8],
         cache_control: Option<&str>,
@@ -106,6 +125,11 @@ impl CapabilitiesResponse {
     }
 
     /// Encode the canonical response body without insignificant whitespace.
+    ///
+    /// # Errors
+    ///
+    /// Rejects inconsistent flags, serialization failures and encoded bodies
+    /// larger than [`MAX_CAPABILITIES_BYTES`].
     pub fn to_json(&self) -> Result<Vec<u8>, CapabilitiesCodecError> {
         #[derive(Serialize)]
         struct Organizations {
